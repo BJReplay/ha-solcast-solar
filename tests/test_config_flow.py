@@ -77,6 +77,7 @@ from custom_components.solcast_solar.coordinator import SolcastUpdateCoordinator
 from custom_components.solcast_solar.enums import HistoryType
 from custom_components.solcast_solar.solcastapi import LoadStatus, SolcastApi
 from freezegun.api import FrozenDateTimeFactory
+from probatio import to_field_list
 import pytest
 
 from homeassistant import config_entries
@@ -87,6 +88,7 @@ from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, translation
+from homeassistant.helpers.config_validation import custom_serializer
 
 from . import (
     DEFAULT_INPUT1,
@@ -159,6 +161,18 @@ def _assert_flow_error(result: ConfigFlowResult, reason: str) -> None:
         assert reason in description_placeholders["error_detail"]
     else:
         assert errors["base"] == reason
+
+
+def _assert_api_key_password_field(result: ConfigFlowResult) -> dict[str, Any]:
+    """Check the API-key field sent to the frontend remains masked."""
+    assert result["type"] is FlowResultType.FORM  # pyright: ignore[reportTypedDictNotRequiredAccess]
+    schema = result.get("data_schema")
+    assert schema is not None
+    fields = to_field_list(schema, custom_serializer=custom_serializer)
+    field = next(field for field in fields if field["name"] == CONF_API_KEY)  # pyright: ignore[reportArgumentType]
+    assert field["selector"]["text"]["type"] == "password"  # pyright: ignore[reportArgumentType]
+    assert field["selector"]["text"]["autocomplete"] == "off"  # pyright: ignore[reportArgumentType]
+    return field  # pyright: ignore[reportReturnType]
 
 
 API_KEY1 = "65sa6d46-sadf876_sd54"
@@ -794,6 +808,92 @@ async def test_reconfigure_api_quota(
         assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
 
 
+@pytest.mark.parametrize(
+    ("source", "step_id", "proxy_mode", "initial_data", "base_input", "initial_key", "entry_domain"),
+    [
+        pytest.param(
+            config_entries.SOURCE_USER,
+            "user",
+            False,
+            None,
+            {API_LIMIT: "10", AUTO_UPDATE: "1"},
+            "",
+            "test",
+            id="user",
+        ),
+        pytest.param(
+            config_entries.SOURCE_REAUTH,
+            "reauth_confirm",
+            False,
+            {},
+            {},
+            f"{API_KEY1},{API_KEY2}",
+            DOMAIN,
+            id="reauth",
+        ),
+        pytest.param(
+            config_entries.SOURCE_RECONFIGURE,
+            "reconfigure_confirm",
+            False,
+            {},
+            {API_LIMIT: "10", AUTO_UPDATE: "1"},
+            f"{API_KEY1},{API_KEY2}",
+            DOMAIN,
+            id="reconfigure",
+        ),
+        pytest.param(
+            config_entries.SOURCE_RECONFIGURE,
+            "reconfigure_confirm",
+            True,
+            {},
+            {API_LIMIT: "10"},
+            f"{API_KEY1},{API_KEY2}",
+            DOMAIN,
+            id="proxy-reconfigure",
+        ),
+    ],
+)
+async def test_config_api_key_password_selector(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    source: str,
+    step_id: str,
+    proxy_mode: bool,
+    initial_data: dict[str, Any] | None,
+    base_input: dict[str, str],
+    initial_key: str,
+    entry_domain: str,
+) -> None:
+    """Keep initial and redisplayed API-key config fields masked."""
+    entry = MockConfigEntry(domain=entry_domain, data={}, options={**DEFAULT_INPUT2_COPY, PROXY_MODE: proxy_mode})
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": source, "entry_id": entry.entry_id},
+        data=initial_data,
+    )
+
+    assert result["step_id"] == step_id  # pyright: ignore[reportTypedDictNotRequiredAccess]
+    assert _assert_api_key_password_field(result)["default"] == initial_key
+
+    duplicate_keys = f"{API_KEY1},{API_KEY1}"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={**base_input, CONF_API_KEY: duplicate_keys})
+    _assert_flow_error(result, EXCEPTION_API_DUPLICATE)
+    _assert_api_key_password_field(result)
+    assert _schema_suggested_values(result)[CONF_API_KEY] == duplicate_keys
+
+    submitted_keys = f"{API_KEY2},{API_KEY1}"
+    with patch(
+        "custom_components.solcast_solar.config_flow.validate_sites",
+        return_value=(403, "Forbidden"),
+    ):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={**base_input, CONF_API_KEY: submitted_keys})
+    _assert_flow_error(result, "Forbidden")
+    _assert_api_key_password_field(result)
+    assert _schema_suggested_values(result)[CONF_API_KEY] == submitted_keys
+    assert entry.options[CONF_API_KEY] == f"{API_KEY1},{API_KEY2}"
+
+
 @pytest.mark.parametrize(("user_input", "reason"), TEST_API_KEY)
 async def test_options_api_key(hass: HomeAssistant, user_input: dict[str, Any], reason: str | None) -> None:
     """Test that valid/invalid API key is handled in option flow init."""
@@ -913,6 +1013,41 @@ async def test_options_api_key_invalid(hass: HomeAssistant) -> None:
         session_clear(MOCK_BUSY)
 
         mock_set_sensitive.assert_not_awaited()
+
+
+@pytest.mark.parametrize("proxy_mode", [pytest.param(False, id="direct"), pytest.param(True, id="proxy")])
+async def test_options_api_key_password_selector(recorder_mock: Recorder, hass: HomeAssistant, proxy_mode: bool) -> None:
+    """Keep initial and redisplayed API-key options fields masked."""
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options={**DEFAULT_INPUT2_COPY, PROXY_MODE: proxy_mode})
+    entry.add_to_hass(hass)
+    flow = SolcastSolarOptionFlowHandler(entry)
+    flow.hass = hass
+    result = await flow.async_step_init()
+
+    assert result["step_id"] == "init"  # pyright: ignore[reportTypedDictNotRequiredAccess]
+    assert _assert_api_key_password_field(result)["default"] == f"{API_KEY1},{API_KEY2}"
+
+    duplicate_keys = f"{API_KEY1},{API_KEY1}"
+    user_input = {
+        **DEFAULT_INPUT2_COPY,
+        CONF_API_KEY: duplicate_keys,
+        SITE_EXPORT_ENTITY: [],
+    }
+    result = await flow.async_step_init(user_input)
+    _assert_flow_error(result, EXCEPTION_API_DUPLICATE)
+    _assert_api_key_password_field(result)
+    assert _schema_suggested_values(result)[CONF_API_KEY] == duplicate_keys
+
+    submitted_keys = f"{API_KEY2},{API_KEY1}"
+    with patch(
+        "custom_components.solcast_solar.config_flow.validate_sites",
+        return_value=(403, "Forbidden"),
+    ):
+        result = await flow.async_step_init({**user_input, CONF_API_KEY: submitted_keys})
+    _assert_flow_error(result, "Forbidden")
+    _assert_api_key_password_field(result)
+    assert _schema_suggested_values(result)[CONF_API_KEY] == submitted_keys
+    assert entry.options[CONF_API_KEY] == f"{API_KEY1},{API_KEY2}"
 
 
 async def test_options_api_key_change_sets_sensitive(hass: HomeAssistant) -> None:

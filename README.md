@@ -279,6 +279,9 @@ Make sure you use your `API Key` and not your rooftop ID created in Solcast. You
 
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/install.png" width="500">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/install.png)
 
+> [!NOTE]
+> An API key is concealed as a password-type field by the integration, and this is to prevent inadvertent exposure. A "Show password" selector may be used to reveal the present key(s) being used if needed.
+
 > [!IMPORTANT]
 > The API key and associated sites will be checked when the initial configuration is saved. It is possible for this initial check to fail because the Solcast API is temporarily unavailable, and if it is then simply retry configuration after some minutes. The configure error message will indicate if this is the case.
 
@@ -1566,6 +1569,7 @@ Latest minor/patch releases.
 v4.7.0
 
 * Add coherent proxying of the Solcast hobbyist API allowing multiple consumers by @autoSteve
+* Add UI concealment of API key(s) by @autoSteve (thanks for the suggest @wim-rotty!)
 * Fix update listeners after estimated actuals fetch by @autoSteve (thanks @cornclose!)
 * Fix catch fetch update timeout exception gracefully by @autoSteve
 
