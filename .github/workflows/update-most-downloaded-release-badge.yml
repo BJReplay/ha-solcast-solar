@@ -26,9 +26,8 @@ jobs:
 
           releases="$(curl --fail --silent --show-error --location \
             --header "Accept: application/vnd.github+json" \
-            --header "Authorization: Bearer ${GH_TOKEN}" \
             --header "X-GitHub-Api-Version: 2026-03-10" \
-            "https://api.github.com/repos/$%7BGITHUB_REPOSITORY%7D/releases?per_page=100")"
+            "https://api.github.com/repos/BJReplay/ha-solcast-solar/releases?per_page=100")"
 
           result="$(jq -c '
             [
