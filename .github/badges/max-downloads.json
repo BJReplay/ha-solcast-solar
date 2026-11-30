@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
-  "label": "max release downloads",
-  "message": "38391",
+  "label": "max downloads",
+  "message": "38.4k (v4.6.1)",
+  "tag_name": "v4.6.1",
+  "raw_count": 38391,
   "color": "brightgreen"
 }
