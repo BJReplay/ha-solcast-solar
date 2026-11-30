@@ -4,6 +4,7 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/custom-components/hacs)
 ![GitHub Release](https://img.shields.io/github/v/release/BJReplay/ha-solcast-solar?style=for-the-badge)
 [![hacs_downloads](https://img.shields.io/github/downloads/BJReplay/ha-solcast-solar/latest/total?style=for-the-badge)](https://github.com/BJReplay/ha-solcast-solar/releases/latest)
+![Endpoint Badge](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FBJReplay%2Fha-solcast-solar%2Frefs%2Fheads%2Fmain%2F.github%2Fbadges%2Fmax-downloads.json&style=for-the-badge)
 [![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/BJReplay/ha-solcast-solar/total?style=for-the-badge&label=Total%20Downloads)](https://github.com/BJReplay/ha-solcast-solar/releases/latest)
 ![GitHub License](https://img.shields.io/github/license/BJReplay/ha-solcast-solar?style=for-the-badge&color=brightgreen)
 [![Tests](https://img.shields.io/github/actions/workflow/status/BJReplay/ha-solcast-solar/pytest.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/BJReplay/ha-solcast-solar/actions/workflows/pytest.yml)
