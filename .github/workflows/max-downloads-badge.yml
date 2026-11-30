@@ -21,7 +21,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           mkdir -p .github/badges
-          URL="https://api.github.com/repos/{REPO}/releases?per_page=100"
+          URL="https://api.github.com/repos/${REPO}/releases?per_page=100"
           curl -s "$URL" | jq '
             [ .[] | {tag: .tag_name, count: ([.assets[].download_count] | add // 0)} ]
             | max_by(.count) as $top
