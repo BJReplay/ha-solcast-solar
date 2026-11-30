@@ -273,7 +273,11 @@ class ServiceActions:
                     translation_key=EXCEPTION_INIT_KEY_INVALID,
                 )
 
-            if self._solcast.options.auto_update != AutoUpdate.NONE and "ignore_auto_enabled" not in kwargs:
+            if (
+                not self._solcast.proxy_mode
+                and self._solcast.options.auto_update != AutoUpdate.NONE
+                and "ignore_auto_enabled" not in kwargs
+            ):
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
                     translation_key=EXCEPTION_AUTO_USE_FORCE,
@@ -283,6 +287,8 @@ class ServiceActions:
                 COMPLETION: kwargs.get(COMPLETION, "Completed task update"),
                 NEED_HISTORY_HOURS: kwargs.get(NEED_HISTORY_HOURS, 0),
             }
+            if self._solcast.proxy_mode and call is not None:
+                update_kwargs["force"] = True
             task = asyncio.create_task(self._updater.forecast_update(**update_kwargs))
             self._coordinator.tasks[TASK_FORECASTS_FETCH_IMMEDIATE] = task.cancel
             return
@@ -300,7 +306,7 @@ class ServiceActions:
                     translation_key=EXCEPTION_INIT_KEY_INVALID,
                 )
 
-            if self._solcast.options.auto_update == AutoUpdate.NONE:
+            if not self._solcast.proxy_mode and self._solcast.options.auto_update == AutoUpdate.NONE:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
                     translation_key=EXCEPTION_AUTO_USE_NORMAL,

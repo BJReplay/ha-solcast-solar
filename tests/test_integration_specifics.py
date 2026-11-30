@@ -54,6 +54,7 @@ from custom_components.solcast_solar.const import (
     USE_ACTUALS,
 )
 from custom_components.solcast_solar.coordinator import SolcastUpdateCoordinator
+from custom_components.solcast_solar.enums import AutoUpdate
 from custom_components.solcast_solar.solcastapi import SolcastApi
 import pytest
 
@@ -553,6 +554,77 @@ async def test_advanced_solcast_port_applied_runtime(
         assert mock_session.get.await_args.kwargs["url"].startswith("https://api.solcast.com.au:8443/rooftop_sites/")
 
         no_error_or_exception(caplog)
+    finally:
+        assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    ("proxy_mode", "auto_update", "service", "forced"),
+    [
+        pytest.param(True, AutoUpdate.NONE, SERVICE_UPDATE, True, id="proxy-disabled-normal"),
+        pytest.param(True, AutoUpdate.NONE, SERVICE_FORCE_UPDATE_FORECASTS, True, id="proxy-disabled-force"),
+        pytest.param(True, AutoUpdate.ALL_DAY, SERVICE_UPDATE, True, id="proxy-enabled-normal"),
+        pytest.param(True, AutoUpdate.ALL_DAY, SERVICE_FORCE_UPDATE_FORECASTS, True, id="proxy-enabled-force"),
+        pytest.param(False, AutoUpdate.NONE, SERVICE_UPDATE, False, id="direct-disabled-normal"),
+        pytest.param(False, AutoUpdate.ALL_DAY, SERVICE_FORCE_UPDATE_FORECASTS, True, id="direct-enabled-force"),
+    ],
+)
+async def test_forecast_service_update_mode(
+    hass: HomeAssistant,
+    proxy_mode: bool,
+    auto_update: AutoUpdate,
+    service: str,
+    forced: bool,
+) -> None:
+    """Manual proxy forecasts are forced regardless of local auto-update settings."""
+
+    try:
+        entry = await async_init_integration(hass, copy.deepcopy(DEFAULT_INPUT1))
+        coordinator: SolcastUpdateCoordinator = entry.runtime_data.coordinator
+        coordinator.solcast.proxy_mode = proxy_mode
+        coordinator.solcast.options.auto_update = auto_update
+
+        with unittest.mock.patch.object(coordinator.updater, "forecast_update", new_callable=unittest.mock.AsyncMock) as update:
+            await hass.services.async_call(DOMAIN, service, {}, blocking=True)
+            await hass.async_block_till_done()
+
+        update.assert_awaited_once()
+        assert update.await_args is not None
+        assert update.await_args.kwargs.get("force", False) is forced
+        assert coordinator.solcast.options.auto_update == auto_update
+    finally:
+        assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    ("auto_update", "service"),
+    [
+        pytest.param(AutoUpdate.NONE, SERVICE_FORCE_UPDATE_FORECASTS, id="disabled-force"),
+        pytest.param(AutoUpdate.ALL_DAY, SERVICE_UPDATE, id="enabled-normal"),
+    ],
+)
+async def test_direct_forecast_service_rejects_wrong_update_mode(
+    hass: HomeAssistant,
+    auto_update: AutoUpdate,
+    service: str,
+) -> None:
+    """Direct forecasts retain the distinction between normal and forced actions."""
+
+    try:
+        entry = await async_init_integration(hass, copy.deepcopy(DEFAULT_INPUT1))
+        coordinator: SolcastUpdateCoordinator = entry.runtime_data.coordinator
+        coordinator.solcast.proxy_mode = False
+        coordinator.solcast.options.auto_update = auto_update
+
+        with (
+            unittest.mock.patch.object(coordinator.updater, "forecast_update", new_callable=unittest.mock.AsyncMock) as update,
+            pytest.raises(ServiceValidationError),
+        ):
+            await hass.services.async_call(DOMAIN, service, {}, blocking=True)
+
+        update.assert_not_awaited()
     finally:
         assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
 
