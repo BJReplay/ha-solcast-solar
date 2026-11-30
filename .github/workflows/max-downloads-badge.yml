@@ -17,10 +17,25 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Calculate max downloads
+        env:
+          REPO: ${{ github.repository }}
         run: |
-          MAX_DL=$(curl -s https://api.github.com/repos/BJReplay/ha-solcast-solar/releases | jq '[.[].assets[].download_count] | max')
           mkdir -p .github/badges
-          jq -n --arg msg "$MAX_DL" '{schemaVersion: 1, label: "max release downloads", message: $msg, color: "brightgreen"}' > .github/badges/max-downloads.json
+          URL="https://api.github.com/repos/{REPO}/releases?per_page=100"
+          curl -s "$URL" | jq '
+            [ .[] | {tag: .tag_name, count: ([.assets[].download_count] | add // 0)} ]
+            | max_by(.count) as $top
+  
+            | ($top.count | if . >= 1000 then "\((. / 100 | round) / 10)k" else tostring end) as $fmt
+            | {
+                schemaVersion: 1,
+                label: "max downloads",
+                message: "\($fmt) (\($top.tag))",
+                tag_name: $top.tag,
+                raw_count: $top.count,
+                color: "brightgreen"
+              }
+          ' > .github/badges/max-downloads.json
 
       - name: Commit badge JSON
         run: |
