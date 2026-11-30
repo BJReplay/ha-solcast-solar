@@ -1,0 +1,76 @@
+name: Update most downloaded release badge
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update-badge:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Calculate most downloaded release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p badges
+
+          releases="$(curl --fail --silent --show-error --location \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2026-03-10" \
+            "https://<scrubbed-url-domain>/repos/$%7BGITHUB_REPOSITORY%7D/releases?per_page=100")"
+
+          result="$(jq -c '
+            [
+              .[]
+              | select(.draft == false)
+              | {
+                  tag: .tag_name,
+                  downloads: ([.assets[].download_count] | add // 0)
+                }
+            ]
+            | max_by(.downloads)
+          ' <<<"${releases}")"
+
+          if [[ "${result}" == "null" ]]; then
+            echo "No published releases found" >&2
+            exit 1
+          fi
+
+          tag="$(jq -r '.tag' <<<"${result}")"
+          downloads="$(jq -r '.downloads' <<<"${result}")"
+
+          jq -n \
+            --arg tag "${tag}" \
+            --argjson downloads "${downloads}" \
+            '{
+              schemaVersion: 1,
+              label: "Most downloaded release",
+              message: ($tag + " - " + ($downloads | tostring)),
+              color: "blue"
+            }' > badges/most-downloaded-release.json
+
+      - name: Commit badge data if changed
+        run: |
+          set -euo pipefail
+
+          if git diff --quiet -- badges/most-downloaded-release.json; then
+            echo "Badge data unchanged"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add badges/most-downloaded-release.json
+          git commit -m "Update most downloaded release badge"
+          git push
