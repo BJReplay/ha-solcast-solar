@@ -1573,6 +1573,9 @@ v4.7.0
 * Add UI concealment of API key(s) by @autoSteve (thanks for the suggest @wim-rotty!)
 * Fix update listeners after estimated actuals fetch by @autoSteve (thanks @cornclose!)
 * Fix catch fetch update timeout exception gracefully by @autoSteve
+* Significant performance improvement for large history retention processing by @autoSteve
+
+For a 'reference' coherent proxy, see [Solcast Cloudflare Proxy](https://github.com/autoSteve/solcast-cloudflare-proxy), which is able to run at Cloudflare for free as a Worker, or locally as you see fit, and includes flexible update scheduling options matching this integration. You are not discouraged to make your own, but the integration expects specific response headers for compatibility, and the reference proxy can be used as a guide. Embrace and extend, or propose your improvements to that reference by way of pull request.
 
 Full Changelog: https://github.com/BJReplay/ha-solcast-solar/compare/v4.6.4...v4.7.0
 
