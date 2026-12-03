@@ -199,9 +199,7 @@ async def test_bootstrap_query_parameter(
         await entry.runtime_data.coordinator.tasks_cancel()
         await solcast.tasks_cancel()
         solcast.proxy_mode = proxy_mode
-        response = mock.MagicMock(
-            status=200, headers={}, url="https://proxy.test/resource"
-        )
+        response = mock.MagicMock(status=200, headers={}, url="https://proxy.test/resource")
         response.text = mock.AsyncMock(return_value=json.dumps({path: []}))
         session = mock.MagicMock()
         session.get = mock.AsyncMock(return_value=response)
@@ -227,9 +225,7 @@ async def test_bootstrap_query_parameter(
 @pytest.mark.parametrize(
     ("history_hours", "expected_calls"),
     [
-        pytest.param(
-            168, [(ESTIMATED_ACTUALS, True), (FORECASTS, True)], id="history-seeding"
-        ),
+        pytest.param(168, [(ESTIMATED_ACTUALS, True), (FORECASTS, True)], id="history-seeding"),
         pytest.param(0, [(FORECASTS, False)], id="routine-update"),
     ],
 )
@@ -260,10 +256,7 @@ async def test_history_seeding_requests_bootstrap(
             )
         assert status == _DataCallStatus.SUCCESS
         assert reason == ""
-        assert [
-            (call.kwargs["path"], call.kwargs["bootstrap"])
-            for call in fetch.call_args_list
-        ] == expected_calls
+        assert [(call.kwargs["path"], call.kwargs["bootstrap"]) for call in fetch.call_args_list] == expected_calls
     finally:
         await async_cleanup_integration_tests(hass)
 
