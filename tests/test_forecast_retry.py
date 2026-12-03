@@ -19,6 +19,7 @@ from custom_components.solcast_solar.const import (
     DOMAIN,
     DT_DATE_FORMAT,
     DT_TIME_FORMAT,
+    ESTIMATED_ACTUALS,
     FORECASTS,
     ISSUE_API_UNAVAILABLE,
     LAST_UPDATED,
@@ -169,6 +170,102 @@ def test_dns_error_message_falls_back_to_class_name() -> None:
         os_error = None
 
     assert Fetcher._dns_error_message(cast(ClientConnectorDNSError, DummyConnectorDNSError())) == "DummyConnectorDNSError"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize("path", [FORECASTS, ESTIMATED_ACTUALS])
+@pytest.mark.parametrize(
+    ("proxy_mode", "bootstrap", "expected_parameter"),
+    [
+        pytest.param(True, True, "true", id="proxy-bootstrap"),
+        pytest.param(True, False, None, id="proxy-cache-read"),
+        pytest.param(False, True, None, id="direct-seeding"),
+        pytest.param(False, False, None, id="direct-update"),
+    ],
+)
+async def test_bootstrap_query_parameter(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    path: str,
+    proxy_mode: bool,
+    bootstrap: bool,
+    expected_parameter: str | None,
+) -> None:
+    """Only explicit proxy initialization requests carry the bootstrap flag."""
+    try:
+        freezer.move_to("2026-11-15 08:37:01")
+        entry = await async_init_integration(hass, DEFAULT_INPUT1)
+        solcast = entry.runtime_data.coordinator.solcast
+        await entry.runtime_data.coordinator.tasks_cancel()
+        await solcast.tasks_cancel()
+        solcast.proxy_mode = proxy_mode
+        response = mock.MagicMock(
+            status=200, headers={}, url="https://proxy.test/resource"
+        )
+        response.text = mock.AsyncMock(return_value=json.dumps({path: []}))
+        session = mock.MagicMock()
+        session.get = mock.AsyncMock(return_value=response)
+        with mock.patch.object(solcast, "aiohttp_session", session):
+            result = await solcast.fetcher.fetch_data(
+                hours=168,
+                path=path,
+                site=solcast.sites[0][RESOURCE_ID],
+                api_key=solcast.sites[0][API_KEY],
+                force=True,
+                bootstrap=bootstrap,
+            )
+        assert result == {path: []}
+        session.get.assert_awaited_once()
+        params = session.get.call_args.kwargs["params"]
+        assert params.get("bootstrap") == expected_parameter
+        assert "force" not in params
+    finally:
+        await async_cleanup_integration_tests(hass)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    ("history_hours", "expected_calls"),
+    [
+        pytest.param(
+            168, [(ESTIMATED_ACTUALS, True), (FORECASTS, True)], id="history-seeding"
+        ),
+        pytest.param(0, [(FORECASTS, False)], id="routine-update"),
+    ],
+)
+async def test_history_seeding_requests_bootstrap(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    history_hours: int,
+    expected_calls: list[tuple[str, bool]],
+) -> None:
+    """History initialization marks both resources, unlike routine refreshes."""
+    try:
+        freezer.move_to("2026-11-15 08:37:01")
+        entry = await async_init_integration(hass, DEFAULT_INPUT1)
+        solcast = entry.runtime_data.coordinator.solcast
+        await entry.runtime_data.coordinator.tasks_cancel()
+        await solcast.tasks_cancel()
+        with mock.patch.object(
+            solcast.fetcher,
+            "fetch_data",
+            new_callable=mock.AsyncMock,
+            return_value={ESTIMATED_ACTUALS: [], FORECASTS: []},
+        ) as fetch:
+            status, reason = await solcast.fetcher.http_data_call(
+                site=solcast.sites[0][RESOURCE_ID],
+                api_key=solcast.sites[0][API_KEY],
+                do_past_hours=history_hours,
+                force=True,
+            )
+        assert status == _DataCallStatus.SUCCESS
+        assert reason == ""
+        assert [
+            (call.kwargs["path"], call.kwargs["bootstrap"])
+            for call in fetch.call_args_list
+        ] == expected_calls
+    finally:
+        await async_cleanup_integration_tests(hass)
 
 
 @pytest.mark.usefixtures("recorder_mock")

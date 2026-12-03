@@ -614,6 +614,7 @@ class Fetcher:
                             site=site,
                             api_key=api_key,
                             force=force,
+                            bootstrap=True,
                         )
                     )
                     await self.api.tasks[TASK_FORECASTS_FETCH]
@@ -674,6 +675,7 @@ class Fetcher:
                         site=site,
                         api_key=api_key,
                         force=force,
+                        bootstrap=do_past_hours > 0,
                     )
                 )
                 await self.api.tasks[TASK_FORECASTS_FETCH]
@@ -792,6 +794,7 @@ class Fetcher:
         site: str | None = None,
         api_key: str | None = None,
         force: bool = False,
+        bootstrap: bool = False,
     ) -> dict[str, Any] | str | None:
         """Fetch forecast data.
 
@@ -801,6 +804,7 @@ class Fetcher:
             site (str): A Solcast site ID.
             api_key (str): A Solcast API key appropriate to use for the site.
             force (bool): A forced update, which does not update the internal API use counter.
+            bootstrap (bool): Request the proxy's bounded initial collection allowance.
 
         Returns:
             dict[str, Any] | str | None: Raw forecast data points, the response text, or None if unsuccessful.
@@ -834,6 +838,8 @@ class Fetcher:
                         )
                         url = f"{base_url}/rooftop_sites/{site}/{path}"
                         params: dict[str, str | int] = {FORMAT: JSON, API_KEY: api_key, HOURS: hours}
+                        if bootstrap and self.api.proxy_mode:
+                            params["bootstrap"] = "true"
 
                         tries = UPDATE_TRIES
                         counter = 0
