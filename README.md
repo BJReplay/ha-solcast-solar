@@ -10,9 +10,9 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/BJReplay/ha-solcast-solar/pytest.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/BJReplay/ha-solcast-solar/actions/workflows/pytest.yml)
 [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/BJReplay/ha-solcast-solar?style=for-the-badge)](https://github.com/BJReplay/ha-solcast-solar/commits/main/)
 [![Maintenance](https://img.shields.io/maintenance/yes/2026?style=for-the-badge&color=brightgreen)](https://github.com/BJReplay/ha-solcast-solar/commits/main/)
-
+<!-- ha-marketplace:exclude-start -->
 ## Preamble
-
+<!-- ha-marketplace:exclude-end -->
 This custom component integrates the Solcast PV Forecast for hobbyists into Home Assistant (https://www.home-assistant.io).
 
 It provides end-to-end solar forecast integration for the Energy dashboard, with a broad set of sensors, actions, configuration entities, and rich forecast attributes for advanced automations and visualisation.
@@ -20,11 +20,13 @@ It provides end-to-end solar forecast integration for the Energy dashboard, with
 It supports both manual and automated dampening to account for localised shading. In simple terms, dampening means scaling forecast values down for times of day when your system usually produces less than the raw Solcast forecast (for example due to trees, chimneys, nearby buildings, or terrain). For advanced users, automated dampening can also adapt the model it uses by examining error-rate data.
 
 It also supports hard-limit controls for over-sized PV systems where inverter output is capped.
-
+<!-- ha-marketplace:exclude-start -->
 This is a mature, actively maintained integration with an engaged community and responsive developers.
-
+<!-- ha-marketplace:exclude-end -->
 This integration is not created by, maintained, endorsed nor approved by Solcast.
 
+[Click here](https://github.com/BJReplay/ha-solcast-solar#table-of-contents) to open up the full table of contents on GitHub to read in detail - basic installation is straightforward and covered below, but there is a lot of detail to consider, and options to set up for those that want to get the most out of this integration.  [Advanced configuration](https://github.com/BJReplay/ha-solcast-solar#advanced-configuration) is only displayed in the online table of contents - not in Marketplace - so check that out online. 
+<!-- ha-marketplace:exclude-start -->
 > [!TIP]
 > #### Support Instructions
 > Please always check the [Known Issues](#known-issues) and the [FAQ](https://github.com/BJReplay/ha-solcast-solar/blob/main/FAQ.md) for common problems and solutions and always review any pinned and active [discussions](https://github.com/BJReplay/ha-solcast-solar/discussions), and review any open [issues](https://github.com/BJReplay/ha-solcast-solar/issues) before creating a new issue or discussion.
@@ -34,9 +36,9 @@ This integration is not created by, maintained, endorsed nor approved by Solcast
 > Always consider whether you should raise an issue for a code bug or whether you need help. If you require help, please check whether there is an existing discussion that has an answer for your question, or ask a question in the discussion section. "Issue" = a likely integration code bug. "Discussion" = a 'you need help' with something / it's an issue for you.
 >
 > If you believe you have found a bug, please make sure you follow the instructions in the issue template when raising that issue.
-
+<!-- ha-marketplace:exclude-end -->
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/solar_production.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/solar_production.png)
-
+<!-- ha-marketplace:exclude-start -->
 > [!NOTE]
 >
 >
@@ -82,7 +84,7 @@ This integration is not created by, maintained, endorsed nor approved by Solcast
 1. [Troubleshooting](#troubleshooting)
 1. [Complete integration removal](#complete-integration-removal)
 1. [Changes](#changes)
-
+<!-- ha-marketplace:exclude-end -->
 ## Key Solcast integration concepts
 
 The Solcast service provides a solar PV generation forecast from today through to up to thirteen days ahead (up to fourteen days total).
@@ -111,12 +113,12 @@ Forecast values can be adjusted in two ways only:
 Solcast also provides historical estimated actual data. This is generally more accurate than a forecast because it is calculated using observed conditions (including high-resolution satellite imagery, weather, and atmospheric observations such as water vapour and smog).
 
 Automated dampening can use estimated actual data together with your generation history to model recurring under-performance (such as local shading). Estimated actual data can also be visualised on the Energy dashboard whether automated dampening is enabled or not.
-
+<!-- ha-marketplace:exclude-start -->
 > [!NOTE]
 >
 >
 > Solcast have altered their API limits. New hobbyist account creators are allowed a maximum of 10 API calls per day. Original hobbyist users will retain up to 50 calls per day.
-
+<!-- ha-marketplace:exclude-end -->
 ## Solcast requirements
 
 Sign up for an API key (https://solcast.com/).
@@ -195,7 +197,7 @@ This will be followed by an installation confirmation, warning that this integra
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/InstallWarning.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/InstallWarning.png)
 
 It will jump straight to the configuration screen - jump to [Minimal Configuration](#minimal-configuration) in this readme to follow along.
-
+<!-- ha-marketplace:exclude-start -->
 #### HACS
 
 You'll be prompted to confirm you want to open the repository inside HACS inside Home Assistant:
@@ -248,7 +250,7 @@ You probably **do not** want to do this! Use the HACS method above unless you kn
 1. Place the files you downloaded in the new folder you created
 1. *Restart HA to load the new integration*
 1. See [Configuration](#configuration) below
-
+<!-- ha-marketplace:exclude-end -->
 ### Beta versions
 
 Beta versions may be available that fix issues.
@@ -256,7 +258,7 @@ Beta versions may be available that fix issues.
 Check https://github.com/BJReplay/ha-solcast-solar/releases to see if an issue has already been resolved. If so, enable the `Solcast PV Pre-release` entity to enable beta upgrade (or for HACS v1 turn on `Show beta versions` when re-downloading).
 
 Your feedback from testing betas is most welcome in the repository [discussions](https://github.com/BJReplay/ha-solcast-solar/discussions), where a discussion will exist for any active beta.
-
+<!-- ha-marketplace:exclude-start -->
 ## Configuration
 
 1. [Click Here](https://my.home-assistant.io/redirect/config_flow_start/?domain=solcast_solar) to directly add a `Solcast Solar` integration **or**<br/>
@@ -268,7 +270,7 @@ Your feedback from testing betas is most welcome in the repository [discussions]
  and start typing `Solcast PV Forecast` to bring up the Solcast PV Forecast integration, and select it.<br/>
 
  [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/Setupanewintegration.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/Setupanewintegration.png)
-
+<!-- ha-marketplace:exclude-end -->
 ### Minimal Configuration
 
 1. Enter your `Solcast API Key`, `API limit`, desired auto-update choice and click `Submit`. If you have more than one Solcast account because you have more than two rooftop setups, enter all Solcast account API keys separated by a comma `xxxxxxxx-xxxxx-xxxx,yyyyyyyy-yyyyy-yyyy`. (_Note: This may breach Solcast terms and conditions by having more than one account if the locations of these account sites are within one kilometre of each other, or 0.62 miles._) Your API limit will be 10 for new Solcast users or 50 for early adopters. If the API limit is the same for multiple accounts then enter a single value for that, or both values separated by a comma, or the least API limit of all accounts as a single value. See [Excluded sites configuration](#excluded-sites-configuration) for a multiple API key use case.
@@ -289,11 +291,11 @@ Make sure you use your `API Key` and not your rooftop ID created in Solcast. You
 ### Updating forecasts
 
  All sites must be updated as-at the same point in time by the integration, so a differing API key limit will use the lowest limit of all configured keys.
-
+<!-- ha-marketplace:exclude-start -->
  > [!NOTE]
  >
  > The reason for using least limit is simple, and a work-around is problematic; the forecasted values for each thirty minute interval are combined to form the overall forecast, so all sites must be represented for all intervals. (You may be tempted to think that "interpolation" of other site intervals might be an option, but remember that this is a forecast. Pull requests will be considered, as long as they are accompanied by complete `pytest` scenarios.)
-
+<!-- ha-marketplace:exclude-end -->
 #### Auto-update of forecasts
 
 The default for new installations is automatic scheduled forecast update.
@@ -305,7 +307,7 @@ Should it be desired to fetch an update outside of these hours, then the API lim
 For example, to update just after midnight, as well as take advantage of auto-update, create the desired automation to force update, then reduce the API limit configured in the automation accordingly. (For this example, if the API key has ten total calls allowed per day and two rooftop sites, reduce the API limit to eight because two updates will be used when the automation runs.)
 
 Using force update will not increment the API use counter, which is by design.
-
+<!-- ha-marketplace:exclude-start -->
 > [!NOTE]
 > _Transitioning to auto-update from using an automation:_
 >
@@ -430,7 +432,7 @@ DEBUG (MainThread) [custom_components.solcast_solar.solcastapi] Writing usage ca
 DEBUG (MainThread) [custom_components.solcast_solar.solcastapi] HTTP session returned data type <class 'dict'>
 DEBUG (MainThread) [custom_components.solcast_solar.solcastapi] HTTP session status is 200/Success
 ```
-
+<!-- ha-marketplace:exclude-end -->
 ### Set up HA energy dashboard settings
 
 Go to `Settings`, `Dashboards`, `Energy` and click on the Pencil icon to edit your Energy dashboard configuration.
@@ -451,7 +453,7 @@ In the `Solar production forecast` section, select `Forecast Production` and the
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/SolcastSolar.png" width="500">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/SolcastSolar.png)
 
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/solar_production.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/solar_production.png)
-
+<!-- ha-marketplace:exclude-start -->
 ### Rooftop site migration
 
 If you need to move your rooftop site(s) to a completely different Solcast account, then the process is straightforward. (This has been tested, but is still experimental. Released in v4.5.3, so make sure you're on at least that version before attempting.)
@@ -487,7 +489,7 @@ For serious and unexplained issues occurring, the best course of action might be
 > [!NOTE]
 >
 > Refer to the Solcast terms and conditions to determine whether your account set up following migration violates those terms. It is your responsibility to adhere to them.
-
+<!-- ha-marketplace:exclude-end -->
 ## Interacting
 
 There are many actions, sensors and configuration items exposed by the integration, along with many sensor attributes that may be enabled.
@@ -917,7 +919,7 @@ undampened_p90_ape: 14.72
 [^1]: API usage information is internally tracked and may not match actual account usage.
 
 [^2]: Each rooftop created in Solcast will be listed separately.
-
+<!-- ha-marketplace:exclude-start -->
 ## Advanced configuration
 
 ### Dampening configuration
@@ -2464,7 +2466,7 @@ v3.0
 
 Earlier history is unavailable.
 </details>
-
+<!-- ha-marketplace:exclude-end -->
 ## Credits
 
 Modified from the great works of
