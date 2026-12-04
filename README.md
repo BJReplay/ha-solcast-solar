@@ -188,7 +188,7 @@ You'll be presented with a screen to confirm you want to open the repository ins
 
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/OpenPageInMarketplace.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/OpenPageInMarketplace.png)
 <!-- ha-marketplace:exclude-end -->
-You're looking at screen with the option to install the Solcast PV Forecast integration - with an `↓ Install` button - scroll back to the top to see it, and click on it to install:
+You're looking at the Marketplace page for the Solcast PV Solar Forecast Integration - with an `↓ Install` button - scroll back to the top to see it, and click on it to install:
 
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/InstallSolcastFromMarketplace.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/InstallSolcastFromMarketplace.png)
 
