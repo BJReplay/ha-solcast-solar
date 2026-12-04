@@ -161,12 +161,12 @@ Once set up, the integration provides azimuth values as compass degrees and dire
 > There are always outlier installations, like two rooftops that face both West and East with panels installed on both faces, 180 degrees from each other. One rooftop is going to be considered "unusual". Check the azimuth according to Solcast plus the diagnostic data available, and fix or ignore the warning as appropriate. Remember, 0° = NORTH according to Solcast, with orientations being relative to this.
 
 ## Installation
-
+<!-- ha-marketplace:exclude-start -->
 ### Marketplace / HACS (recommended)
 
 *(Recommended installation method)*
 
-Install as a Default Repository using Marketplace / HACS.
+Install as a Default Repository using Marketplace.
 
 Since Home Assistant 2026.11, Marketplace is built into Home Assistant and is available under **Settings** > **Marketplace**.  Marketplace is a great experience - apart from anything else, for most integrations there's no need to restart Home Assistant when installing an integration, so the set up is much smoother.  If you can upgrade, you should.  Make sure you have a backup first, of course.
 
@@ -184,11 +184,11 @@ Depending on whether you're using Home Assistant 2026.11 or later, or Home Assis
 
 #### Marketplace
 
-You'll be prompted to confirm you want to open the repository inside Marketplace inside Home Assistant:
+You'll be presented with a screen to confirm you want to open the repository inside Marketplace inside Home Assistant:
 
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/OpenPageInMarketplace.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/OpenPageInMarketplace.png)
-
-You'll be prompted to install the Solcast PV Forecast integration - with an `↓ Install` button - click on it:
+<!-- ha-marketplace:exclude-end -->
+You're looking at screen with the option to install the Solcast PV Forecast integration - with an `↓ Install` button - scroll back to the top to see it, and click on it to install:
 
 [<img src="https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/InstallSolcastFromMarketplace.png">](https://github.com/BJReplay/ha-solcast-solar/blob/main/.github/SCREENSHOTS/InstallSolcastFromMarketplace.png)
 
