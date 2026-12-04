@@ -405,7 +405,7 @@ class Dampening:
                     if period_start >= day_start:
                         undampened_interval_pv50[period_start] += forecast[ESTIMATE] * 0.5
 
-            record_adjustment = True
+            recorded_periods: set[dt] = set()
             for site in self.api.sites:
                 site_id = site[RESOURCE_ID]
                 # Load all forecasts.
@@ -436,6 +436,7 @@ class Dampening:
                         pv90 = round(forecast[ESTIMATE90], 4)
 
                         # Retrieve the dampening factor for the period, and dampen the estimates.
+                        record_adjustment = period_start not in recorded_periods
                         dampening_factor = await self.get_factor(
                             site_id,
                             period_start.astimezone(self.api.tz),
@@ -444,6 +445,7 @@ class Dampening:
                         )
                         if record_adjustment:
                             self.auto_factors[period_start] = dampening_factor
+                            recorded_periods.add(period_start)
                         pv_dampened = round(pv * dampening_factor, 4)
                         pv10_dampened = round(pv10 * dampening_factor, 4)
                         pv90_dampened = round(pv90 * dampening_factor, 4)
@@ -458,9 +460,6 @@ class Dampening:
                             round(forecast[ESTIMATE10], 4),
                             round(forecast[ESTIMATE90], 4),
                         )
-
-                if apply_dampening_to_site:
-                    record_adjustment = False
 
                 await self.api.fetcher.sort_and_prune(
                     site_id, self.api.data, self.api.advanced_options[ADVANCED_HISTORY_MAX_DAYS], forecasts

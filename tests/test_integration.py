@@ -825,7 +825,7 @@ async def test_remaining_actions(
         # Switch to one API key and two sites to assert the initial clean-up
         _LOGGER.debug("Switching to one API key and two sites")
         entry = await async_init_integration(hass, DEFAULT_INPUT1)
-        solcast: SolcastApi = patch_solcast_api(entry.runtime_data.coordinator.solcast)
+        solcast: SolcastApi = entry.runtime_data.coordinator.solcast
         assert entry.state is ConfigEntryState.LOADED, "Integration presumed dead after setup"
 
         def occurs_in_log(text: str, occurrences: int) -> None:
@@ -973,12 +973,12 @@ async def test_remaining_actions(
         async def _set_hard_limit(hard_limit: str) -> SolcastApi:
             await hass.services.async_call(DOMAIN, SERVICE_SET_HARD_LIMIT, {HARD_LIMIT: hard_limit}, blocking=True)
             await hass.async_block_till_done()
-            return patch_solcast_api(entry.runtime_data.coordinator.solcast)  # Because integration reloads
+            return entry.runtime_data.coordinator.solcast
 
         async def _remove_hard_limit() -> SolcastApi:
             await hass.services.async_call(DOMAIN, SERVICE_REMOVE_HARD_LIMIT, {}, blocking=True)
             await hass.async_block_till_done()
-            return patch_solcast_api(entry.runtime_data.coordinator.solcast)  # Because integration reloads
+            return entry.runtime_data.coordinator.solcast
 
         _LOGGER.debug("Test set reasonable hard limit")
         solcast = await _set_hard_limit("5.0")
@@ -1089,7 +1089,7 @@ async def test_remaining_actions(
         async def _set_custom_hours(hours: str) -> SolcastApi:
             await hass.services.async_call(DOMAIN, SERVICE_SET_CUSTOM_HOURS, {"hours": hours}, blocking=True)
             await hass.async_block_till_done()
-            return patch_solcast_api(entry.runtime_data.coordinator.solcast)  # Because integration reloads
+            return entry.runtime_data.coordinator.solcast
 
         _LOGGER.debug("Test set custom hours valid inputs")
         solcast = await _set_custom_hours("1")
