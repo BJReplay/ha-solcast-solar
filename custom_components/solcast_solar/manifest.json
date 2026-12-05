@@ -4,11 +4,17 @@
   "after_dependencies": [
     "http"
   ],
+  "categories": [
+    "energy.solar_batteries"
+  ],
   "codeowners": [
     "@BJReplay",
     "@autoSteve"
   ],
   "config_flow": true,
+    "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "recorder"
   ],
