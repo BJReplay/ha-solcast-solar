@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   update-badge:
+    if: github.repository == 'BJReplay/ha-solcast-solar'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
