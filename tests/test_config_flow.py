@@ -524,13 +524,15 @@ async def test_reconfigure_api_key1(
 async def test_reconfigure_errors_then_unchanged_does_not_update(hass: HomeAssistant) -> None:
     """Test unchanged reconfigure values are a no-op after validation errors."""
 
-    entry = MockConfigEntry(domain=DOMAIN, data={"legacy": "value"}, options=copy.deepcopy(DEFAULT_INPUT1), title=TITLE)
+    entry = MockConfigEntry(domain=DOMAIN, version=CONFIG_VERSION, data={"legacy": "value"}, options=copy.deepcopy(DEFAULT_INPUT1), title=TITLE)
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
         data=entry.data,
     )
+
+    assert result["type"] is FlowResultType.FORM, result
 
     for user_input, reason in (
         ({CONF_API_KEY: f"{KEY1},{KEY1}", API_LIMIT: "10", AUTO_UPDATE: "1"}, EXCEPTION_API_DUPLICATE),
@@ -865,7 +867,7 @@ async def test_config_api_key_password_selector(
     entry_domain: str,
 ) -> None:
     """Keep initial and redisplayed API-key config fields masked."""
-    entry = MockConfigEntry(domain=entry_domain, data={}, options={**DEFAULT_INPUT2_COPY, PROXY_MODE: proxy_mode})
+    entry = MockConfigEntry(domain=entry_domain, version=CONFIG_VERSION, data={}, options={**DEFAULT_INPUT2_COPY, PROXY_MODE: proxy_mode})
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
