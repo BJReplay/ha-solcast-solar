@@ -15,7 +15,6 @@ import time
 from typing import TYPE_CHECKING, Any, Final, cast
 
 import aiofiles
-import orjson
 
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.history import state_changes_during_period
@@ -24,6 +23,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.core import State
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.json import json_dumps
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -1361,7 +1361,7 @@ class Dampening:
         """Serialise the site dampening file."""
         filename = self.get_filename()
         _LOGGER.debug("Writing granular dampening to %s", filename)
-        payload = "{\n" + ",\n".join([f"  {orjson.dumps(k).decode()}: {orjson.dumps(v).decode()}" for k, v in self.factors.items()]) + "\n}"
+        payload = "{\n" + ",\n".join([f"  {json_dumps(k)}: {json_dumps(v)}" for k, v in self.factors.items()]) + "\n}"
 
         self.granular_serialising = True
         try:

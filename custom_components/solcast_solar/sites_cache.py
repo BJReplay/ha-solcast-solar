@@ -17,10 +17,10 @@ from typing import TYPE_CHECKING, Any, Final
 import aiofiles
 from aiohttp import ClientConnectionError, ClientResponseError
 from aiohttp.client_reqrep import ClientResponse
-import orjson
 
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
 
 from . import entry_state
@@ -86,7 +86,7 @@ from .const import (
     UNKNOWN,
     VERSION,
 )
-from .dates import DateTimeEncoder, JSONDecoder
+from .dates import JSONDecoder
 from .enums import (
     AutoUpdate,
     LoadStatus,
@@ -358,7 +358,7 @@ class SitesCache:
                         if site.get(API_KEY) == api_key:
                             break
                     _LOGGER.debug("Re-serialising sites cache for %s", redact_api_key(api_key))
-                    payload = orjson.dumps({SITES: [site for site in self.api.sites if site.get(API_KEY) == api_key]})
+                    payload = json_bytes({SITES: [site for site in self.api.sites if site.get(API_KEY) == api_key]})
                     async with self.api.serialise_lock, aiofiles.open(cache_filename, "wb") as file:
                         await file.write(payload)
 
@@ -912,8 +912,8 @@ class SitesCache:
             encoding_started = perf_counter()
             encoding_cpu_started = thread_time()
             try:
-                payload = orjson.dumps(data, default=DateTimeEncoder().default)
-            except orjson.JSONEncodeError as err:
+                payload = json_bytes(data)
+            except TypeError as err:
                 _LOGGER.error("Unable to encode %s cache: %s", log_file.get(filename, UNKNOWN), err)
                 return False
             encoding_elapsed = perf_counter() - encoding_started
@@ -961,7 +961,7 @@ class SitesCache:
             DAILY_TYPICAL_FORECAST_UPDATES: self.api.api_typical_forecast_updates.get(api_key),
             RESET: self._api_used_reset[api_key],
         }
-        payload = orjson.dumps(json_content, default=DateTimeEncoder().default)
+        payload = json_bytes(json_content)
         async with self.api.serialise_lock, aiofiles.open(filename, "wb") as file:
             await file.write(payload)
 
@@ -1168,7 +1168,7 @@ class SitesCache:
                 PROXY_CACHE_STATE: proxy_state,
             }
             async with self.api.serialise_lock, aiofiles.open(cache_filename, "wb") as file:
-                await file.write(orjson.dumps(cache_payload))
+                await file.write(json_bytes(cache_payload))
 
         async def apply_proxy_state_values(
             *,
