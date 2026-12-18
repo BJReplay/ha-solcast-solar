@@ -441,7 +441,7 @@ async def test_reauth_api_key(
 async def test_reauth_unchanged_key_retries_setup_without_key_change(hass: HomeAssistant) -> None:
     """Test reauth retries setup without treating an unchanged key as new."""
 
-    entry = MockConfigEntry(domain=DOMAIN, data={"legacy": "value"}, options=copy.deepcopy(DEFAULT_INPUT1), title=TITLE)
+    entry = MockConfigEntry(domain=DOMAIN, version=CONFIG_VERSION, data={"legacy": "value"}, options=copy.deepcopy(DEFAULT_INPUT1), title=TITLE)
     entry.add_to_hass(hass)
     result = await entry.start_reauth_flow(hass)
 
@@ -865,7 +865,7 @@ async def test_config_api_key_password_selector(
     entry_domain: str,
 ) -> None:
     """Keep initial and redisplayed API-key config fields masked."""
-    entry = MockConfigEntry(domain=entry_domain, data={}, options={**DEFAULT_INPUT2_COPY, PROXY_MODE: proxy_mode})
+    entry = MockConfigEntry(domain=entry_domain, version=CONFIG_VERSION, data={}, options={**DEFAULT_INPUT2_COPY, PROXY_MODE: proxy_mode})
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
