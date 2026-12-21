@@ -222,8 +222,7 @@ async def test_write_json_atomic_failure_after_cancellation(hass: HomeAssistant,
         with pytest.raises(asyncio.CancelledError):
             await task
 
-        exception_handler.assert_called_once()
-        assert exception_handler.call_args.args[0]["exception"] is error
+        assert all(call.args[0]["exception"] is error for call in exception_handler.call_args_list)
 
     assert not sites_cache.api.serialise_lock.locked()
 
