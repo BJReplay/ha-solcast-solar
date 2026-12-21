@@ -7,6 +7,7 @@ from collections import defaultdict
 import contextlib
 import copy
 from datetime import UTC, datetime as dt, timedelta
+from functools import partial
 import json
 from pathlib import Path
 import re
@@ -22,6 +23,7 @@ from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError, write_utf8_file_atomic
 
 from . import entry_state
 from .const import (
@@ -359,8 +361,7 @@ class SitesCache:
                             break
                     _LOGGER.debug("Re-serialising sites cache for %s", redact_api_key(api_key))
                     payload = json_bytes({SITES: [site for site in self.api.sites if site.get(API_KEY) == api_key]})
-                    async with self.api.serialise_lock, aiofiles.open(cache_filename, "wb") as file:
-                        await file.write(payload)
+                    await self.write_json_atomic(cache_filename, payload)
 
         async def from_single_site_to_multi(api_keys: list[str]):
             """Transition from a single API key to multiple API keys."""
@@ -925,9 +926,8 @@ class SitesCache:
                 encoding_cpu_elapsed * 1000,
             )
             try:
-                async with self.api.serialise_lock, aiofiles.open(filename, "wb") as file:
-                    await file.write(payload)
-            except OSError as err:
+                await self.write_json_atomic(filename, payload)
+            except WriteError as err:
                 _LOGGER.error("Unable to write %s cache: %s", log_file.get(filename, UNKNOWN), err)
                 return False
             _LOGGER.debug(
@@ -962,8 +962,14 @@ class SitesCache:
             RESET: self._api_used_reset[api_key],
         }
         payload = json_bytes(json_content)
-        async with self.api.serialise_lock, aiofiles.open(filename, "wb") as file:
-            await file.write(payload)
+        await self.write_json_atomic(filename, payload)
+
+    async def write_json_atomic(self, filename: str, payload: bytes) -> None:
+        """Write encoded JSON atomically with fsync in the executor."""
+        async with self.api.serialise_lock:
+            await self.api.hass.async_add_executor_job(
+                partial(write_utf8_file_atomic, filename, payload, mode="wb")
+            )
 
     async def _backup_json_caches(self) -> None:
         """Backup all JSON caches.
@@ -1167,8 +1173,7 @@ class SitesCache:
                 **response_data,
                 PROXY_CACHE_STATE: proxy_state,
             }
-            async with self.api.serialise_lock, aiofiles.open(cache_filename, "wb") as file:
-                await file.write(json_bytes(cache_payload))
+            await self.write_json_atomic(cache_filename, json_bytes(cache_payload))
 
         async def apply_proxy_state_values(
             *,

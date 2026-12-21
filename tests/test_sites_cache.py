@@ -32,7 +32,9 @@ from custom_components.solcast_solar.enums import LoadStatus
 from custom_components.solcast_solar.sites_cache import SitesCache
 import pytest
 
+from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
 
 
 class _ExecutorHass:
@@ -56,7 +58,7 @@ def _make_sites_cache(tmp_path: Path, fail_copy: bool = False) -> SitesCache:
 
 
 @pytest.mark.parametrize(
-    ("payload", "failure", "expected_message", "open_calls"),
+    ("payload", "failure", "expected_message", "commit_calls"),
     [
         pytest.param(object(), None, "Unable to encode dampened cache", 0, id="encoding"),
         pytest.param(
@@ -74,9 +76,9 @@ async def test_serialise_data_failure(
     payload: object,
     failure: OSError | None,
     expected_message: str,
-    open_calls: int,
+    commit_calls: int,
 ) -> None:
-    """Failed encoding or opening a cache must preserve the previous file."""
+    """Failed encoding or replacing a cache must preserve the previous file."""
     sites_cache = _make_sites_cache(tmp_path)
     filename = tmp_path / "solcast.json"
     previous_data = b'{"previous": true}'
@@ -90,12 +92,50 @@ async def test_serialise_data_failure(
     sites_cache.api.filename_generation = str(tmp_path / "solcast-generation.json")
     sites_cache.api.serialise_lock = asyncio.Lock()
 
-    with patch("custom_components.solcast_solar.sites_cache.aiofiles.open", side_effect=failure) as cache_open:
+    with patch("homeassistant.util.file.AtomicWriter.commit", side_effect=failure) as cache_commit:
         assert await sites_cache.serialise_data({LAST_UPDATED: dt_util.utcnow(), "payload": payload}, str(filename)) is False
 
-    assert cache_open.call_count == open_calls
+    assert cache_commit.call_count == commit_calls
     assert filename.read_bytes() == previous_data
     assert expected_message in caplog.text
+
+
+async def test_write_json_atomic(hass: HomeAssistant, tmp_path: Path) -> None:
+    """Replace existing JSON with UTF-8 bytes using an executor job."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    filename = cache_dir / "solcast.json"
+    filename.write_bytes(b'{"previous": true}')
+    payload = b'{"site": "caf\xc3\xa9"}'
+
+    await sites_cache.write_json_atomic(str(filename), payload)
+
+    assert filename.read_bytes() == payload
+    assert list(cache_dir.iterdir()) == [filename]
+
+
+async def test_write_json_atomic_sync_failure(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A failed sync must propagate without replacing the existing JSON."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    filename = cache_dir / "solcast.json"
+    previous_data = b'{"previous": true}'
+    filename.write_bytes(previous_data)
+
+    with (
+        patch("homeassistant.util.file.AtomicWriter.sync", side_effect=OSError("simulated sync failure")),
+        pytest.raises(WriteError, match="simulated sync failure"),
+    ):
+        await sites_cache.write_json_atomic(str(filename), b'{"new": true}')
+
+    assert filename.read_bytes() == previous_data
+    assert list(cache_dir.iterdir()) == [filename]
 
 
 def test_site_transfer_signature_none_missing_fields(tmp_path: Path) -> None:

@@ -1569,6 +1569,13 @@ The code itself resides at `/config/custom_components/solcast_solar`, and removi
 
 Latest minor/patch releases.
 
+v4.7.1
+
+* Atomic writing of JSON files
+* Use core JSON helpers by @autoSteve
+
+Full Changelog: https://github.com/BJReplay/ha-solcast-solar/compare/v4.7.0...v4.7.1
+
 v4.7.0
 
 * Add coherent proxying of the Solcast hobbyist API allowing multiple consumers by @autoSteve
