@@ -3,6 +3,7 @@
 # Remains for compatibility with Python < 3.14+.
 from __future__ import annotations  # noqa: TID251
 
+import asyncio
 from collections import defaultdict
 import contextlib
 import copy
@@ -965,11 +966,24 @@ class SitesCache:
         await self.write_json_atomic(filename, payload)
 
     async def write_json_atomic(self, filename: str, payload: bytes) -> None:
-        """Write encoded JSON atomically with fsync in the executor."""
+        """Write encoded JSON atomically with fsync."""
         async with self.api.serialise_lock:
-            await self.api.hass.async_add_executor_job(
-                partial(write_utf8_file_atomic, filename, payload, mode="wb")
-            )
+            write_job = self.api.hass.async_add_executor_job(partial(write_utf8_file_atomic, filename, payload, private=True, mode="wb"))
+            cancelled_error: asyncio.CancelledError | None = None
+            while True:
+                try:
+                    await asyncio.shield(write_job)
+                    break
+                except asyncio.CancelledError as err:
+                    if write_job.cancelled():
+                        raise
+                    cancelled_error = err
+                except WriteError:
+                    if cancelled_error is None:
+                        raise
+                    break
+            if cancelled_error is not None:
+                raise cancelled_error
 
     async def _backup_json_caches(self) -> None:
         """Backup all JSON caches.
