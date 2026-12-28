@@ -286,6 +286,9 @@
     "invalid_key_estimate": {
       "message": "A chave de estimativa deve ser 'estimate', 'estimate10' ou 'estimate90'."
     },
+    "invalid_query_range": {
+      "message": "O intervalo de dados pedido não está disponível."
+    },
     "invalid_use_actuals": {
       "message": "O valor 'usar valores reais' deve ser 0, 1 ou 2."
     },
