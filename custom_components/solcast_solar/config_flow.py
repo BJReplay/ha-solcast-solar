@@ -53,7 +53,6 @@ from .const import (
     CONFIG_VERSION,
     CUSTOM_HOURS,
     DEFAULT_SOLCAST_HTTPS_URL,
-    DEVICE_NAME,
     DOMAIN,
     ENERGY_HISTORY,
     ENTRY_ID,
@@ -80,7 +79,6 @@ from .const import (
     SITE_EXPORT_LIMIT,
     SUGGESTED_VALUE,
     TITLE,
-    UNKNOWN,
     USE_ACTUALS,
 )
 from .enums import HistoryType, LoadStatus
@@ -220,7 +218,7 @@ class SolcastSolarFlowHandler(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle a re-key flow."""
         errors: dict[str, str] = {}
-        description_placeholders = {DEVICE_NAME: self._entry.title if self._entry is not None else UNKNOWN}
+        description_placeholders: dict[str, str] = {}
         submitted_input: dict[str, Any] | None = None
 
         all_config_data = {**self._entry.options} if self._entry is not None else {}
@@ -280,7 +278,7 @@ class SolcastSolarFlowHandler(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle a reconfiguration flow."""
         errors: dict[str, str] = {}
-        description_placeholders = {DEVICE_NAME: self._entry.title if self._entry is not None else UNKNOWN}
+        description_placeholders: dict[str, str] = {}
         submitted_input: dict[str, Any] | None = None
 
         all_config_data = {**self._entry.options} if self._entry is not None else {}

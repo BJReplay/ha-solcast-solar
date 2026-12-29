@@ -335,7 +335,6 @@ class SitesCache:
                                 translation_key=raise_issue,
                                 translation_placeholders={
                                     SITE: site,
-                                    SITE_ATTRIBUTE_LATITUDE: str(v[SITE_ATTRIBUTE_LATITUDE]),
                                     PROPOSAL: str(proposal),
                                     EXTANT: str(v[SITE_ATTRIBUTE_AZIMUTH]),
                                     LEARN_MORE: "",
