@@ -1573,6 +1573,7 @@ v4.7.1
 
 * Atomic writing of JSON files
 * Use core JSON helpers by @autoSteve
+* Complete the European Portuguese (pt) translation by @GuilhermePintao
 
 Full Changelog: https://github.com/BJReplay/ha-solcast-solar/compare/v4.7.0...v4.7.1
 
