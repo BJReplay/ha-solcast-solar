@@ -9,7 +9,7 @@
 [![GitHub License](https://img.shields.io/github/license/BJReplay/ha-solcast-solar?style=for-the-badge&color=brightgreen)](https://github.com/BJReplay/ha-solcast-solar?tab=Apache-2.0-1-ov-file)
 [![Tests](https://img.shields.io/github/actions/workflow/status/BJReplay/ha-solcast-solar/pytest.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/BJReplay/ha-solcast-solar/actions/workflows/pytest.yml)
 [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/BJReplay/ha-solcast-solar?style=for-the-badge)](https://github.com/BJReplay/ha-solcast-solar/commits/main/)
-[![Maintenance](https://img.shields.io/maintenance/yes/2026?style=for-the-badge&color=brightgreen)](https://github.com/BJReplay/ha-solcast-solar/commits/main/)
+[![Maintenance](https://img.shields.io/maintenance/yes/2027?style=for-the-badge&color=brightgreen)](https://github.com/BJReplay/ha-solcast-solar/commits/main/)
 <!-- ha-marketplace:exclude-start -->
 ## Preamble
 <!-- ha-marketplace:exclude-end -->
