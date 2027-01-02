@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Gebruiksgegevens zijn beschadigd, controleer of verwijder `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integratie niet geladen, geen actie uitgevoerd."
-    },
     "integration_prior_crash": {
       "message": "Integratie kon eerder niet worden geladen, we proberen straks opnieuw."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "De actie `{deprecated_action}` is verouderd en wordt verwijderd in een toekomstige versie. Gebruik in plaats daarvan de actie `{new_action}`.",
-      "title": "Verouderde actie"
-    },
     "actuals_api_limit": {
       "description": "Automatische update en geschatte werkelijke waarden zijn ingeschakeld terwijl de API-limiet is ingesteld op de maximale hobbyistwaarde (`{configured_value}`). Geschatte werkelijke waarden worden verzameld direct na middernacht en verbruiken één API-aanroep per daklocatie voor elke geconfigureerde API-sleutel. Verlaag uw API-limiet naar `{suggested_value}` om aanroepen te reserveren voor geschatte werkelijke waarden.",
       "title": "Pas de API-limiet aan voor geschatte werkelijke waarden"
@@ -608,20 +601,6 @@
       },
       "name": "Prognosegegevens opvragen"
     },
-    "remove_hard_limit": {
-      "description": "Verwijder de ingestelde limiet.",
-      "name": "Verwijder omvormerprognose harde limiet"
-    },
-    "set_custom_hours": {
-      "description": "Stel het aantal uren voor de aangepaste X-uursensor in.",
-      "fields": {
-        "hours": {
-          "description": "Aantal in te stellen uren (1-144).",
-          "name": "Uren"
-        }
-      },
-      "name": "Sensor voor aangepaste uren instellen"
-    },
     "set_dampening": {
       "description": "Stel dempingsfactoren voor voorspellingen in.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Set forecasts dampening"
-    },
-    "set_hard_limit": {
-      "description": "Voorkom dat de voorspelde waarden hoger zijn dan de omvormer kan produceren.",
-      "fields": {
-        "hard_limit": {
-          "description": "Stel de maximale waarde in Watt in die de omvormer kan produceren.",
-          "name": "Grenswaarde in Watt"
-        }
-      },
-      "name": "Harde limiet voor omvormerprognose instellen"
     },
     "set_options": {
       "description": "Stel een of meer configuratieopties van de integratie in.",

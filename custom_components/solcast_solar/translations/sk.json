@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Údaje o používaní sú poškodené, skontrolujte alebo odstráňte súbor `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integrácia nie je načítaná, nevykonáva akciu."
-    },
     "integration_prior_crash": {
       "message": "Integrácia sa predtým nepodarilo načítať, skúša sa to znova po oneskorení."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "Akcia `{deprecated_action}` je zastaraná a bude odstránená v budúcej verzii. Namiesto toho použite akciu `{new_action}`.",
-      "title": "Zastaraná akcia"
-    },
     "advanced_deprecated": {
       "description": "Pokročilá konfiguračná možnosť(y) `{option}` sa zmenila na `{new_option}`. Aktualizujte svoje pokročilé konfiguračné možnosti, aby ste použili nový názov možnosti.{stops_working}",
       "title": "Pokročilá možnosť je zastaraná"
@@ -608,20 +601,6 @@
       },
       "name": "Dopytujte údaje predpovede"
     },
-    "remove_hard_limit": {
-      "description": "Odstráňte nastavený limit.",
-      "name": "Odstráňte pevný limit predpovede meniča"
-    },
-    "set_custom_hours": {
-      "description": "Nastavte vlastný počet hodín senzora X hodín.",
-      "fields": {
-        "hours": {
-          "description": "Počet hodín, ktoré sa majú nastaviť (1 – 144).",
-          "name": "Hodiny"
-        }
-      },
-      "name": "Nastaviť vlastný senzor hodín"
-    },
     "set_dampening": {
       "description": "Nastavte faktory tlmenia prognózy.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Nastavte tlmenie predpovedí"
-    },
-    "set_hard_limit": {
-      "description": "Zabráňte tomu, aby boli predpovedané hodnoty vyššie, ako dokáže menič produkovať.",
-      "fields": {
-        "hard_limit": {
-          "description": "Nastavte maximálnu hodnotu vo wattoch, ktorú môže menič produkovať. Použite 0 na deaktiváciu limitu.",
-          "name": "Limitná hodnota vo wattoch"
-        }
-      },
-      "name": "Nastavte pevný limit predpovede meniča"
     },
     "set_options": {
       "description": "Nastaví jednu alebo viac možností konfigurácie integrácie.",

@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Les données d'utilisation sont corrompues, vérifiez ou supprimez `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "L'intégration n'est pas chargée, n'effectue aucune action."
-    },
     "integration_prior_crash": {
       "message": "L'intégration n'a pas pu être chargée précédemment, réessaye après un délai."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "L'action `{deprecated_action}` est obsolète et sera supprimée dans une prochaine version. Utilisez plutôt l'action `{new_action}`.",
-      "title": "Action obsolète"
-    },
     "advanced_deprecated": {
       "description": "L'option de configuration avancée `{option}` a été modifiée en `{new_option}`. Veuillez mettre à jour vos options de configuration avancées pour utiliser le nouveau nom d'option.{stops_working}",
       "title": "Option avancée obsolète"
@@ -608,20 +601,6 @@
       },
       "name": "Interroger les données de prévision"
     },
-    "remove_hard_limit": {
-      "description": "Supprimer la limite définie.",
-      "name": "Supprimer la limite stricte de prévision de l'onduleur"
-    },
-    "set_custom_hours": {
-      "description": "Définissez le nombre d'heures personnalisé du capteur X.",
-      "fields": {
-        "hours": {
-          "description": "Nombre d'heures à régler (1-144).",
-          "name": "Heures"
-        }
-      },
-      "name": "Configurer le capteur d'heures personnalisé"
-    },
     "set_dampening": {
       "description": "Définissez les facteurs d’amortissement des prévisions.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Définir le coefficient des prévisions"
-    },
-    "set_hard_limit": {
-      "description": "Évitez que les valeurs prévues soient supérieures à ce que l'onduleur peut produire.",
-      "fields": {
-        "hard_limit": {
-          "description": "Définissez la valeur maximale en watts que l'onduleur peut produire. Utilisez 0 pour désactiver la limite.",
-          "name": "Valeur limite en Watts"
-        }
-      },
-      "name": "Définir la limite stricte de prévision de l'onduleur"
     },
     "set_options": {
       "description": "Définit une ou plusieurs options de configuration de l'intégration.",

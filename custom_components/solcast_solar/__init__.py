@@ -30,7 +30,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
 from . import entry_state, state
-from .actions import ServiceActions, register_stub_actions, unregister_actions
+from .actions import ServiceActions, async_setup_services
 from .const import (
     ADVANCED_AUTOMATED_DAMPENING_ADAPTIVE_MODEL_CONFIGURATION,
     ADVANCED_USER_AGENT,
@@ -104,6 +104,7 @@ class _SolcastData:
     """Runtime data definition."""
 
     coordinator: SolcastUpdateCoordinator
+    service_actions: ServiceActions
 
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -305,7 +306,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     * Add unload hook on options change.
     * Trigger a forecast update after a 'stale' start.
     * Trigger a forecast update after a missed auto-update.
-    * Replace stub service call actions with the real thing now config entry is available.
+    * Instantiate service actions for the config entry.
 
     Arguments:
         hass (HomeAssistant): The Home Assistant instance.
@@ -408,7 +409,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await solcast.fetcher.build_forecast_and_actuals(raise_exc=True)
 
     coordinator = SolcastUpdateCoordinator(hass, entry, solcast, version)
-    entry.runtime_data = _SolcastData(coordinator=coordinator)
+    service_actions = ServiceActions(hass, entry, coordinator, solcast, coordinator.updater)
+    entry.runtime_data = _SolcastData(coordinator=coordinator, service_actions=service_actions)
     await coordinator.setup()
     await coordinator.async_config_entry_first_refresh()
 
@@ -421,8 +423,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _LOGGER.debug("Clear presumed dead flag")
     await state_store.async_clear_after_success()
-
-    service_actions = ServiceActions(hass, entry, coordinator, solcast, coordinator.updater)
 
     if not await __check_auto_update_missed(coordinator, service_actions):
         await __check_stale_start(coordinator, service_actions)
@@ -441,8 +441,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the integration.
 
-    Sets up all actions to return an error state initially.
-
     Arguments:
         hass (HomeAssistant): The Home Assistant instance.
         config (ConfigType): The configuration dictionary.
@@ -451,14 +449,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         bool: Whether setup has completed successfully.
 
     """
-    register_stub_actions(hass)
+    async_setup_services(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload config entry.
-
-    This also removes the actions available and terminates running tasks.
 
     Arguments:
         hass (HomeAssistant): The Home Assistant instance.
@@ -471,11 +467,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Terminate all tasks
     await tasks_cancel(hass, entry)
 
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        unregister_actions(hass)
-
-    return unload_ok
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def tasks_cancel(hass: HomeAssistant, entry: ConfigEntry) -> bool:

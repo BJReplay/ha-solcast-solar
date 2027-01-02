@@ -31,7 +31,7 @@ from custom_components.solcast_solar.const import (
     LAST_UPDATED,
     RESOURCE_ID,
     SERVICE_DIAGNOSTIC,
-    SERVICE_SET_HARD_LIMIT,
+    SERVICE_SET_OPTIONS,
     SITE_ATTRIBUTE_CAPACITY,
     SITE_ATTRIBUTE_CAPACITY_DC,
     SITE_ATTRIBUTE_COMPASS_DEGREES,
@@ -115,7 +115,7 @@ async def test_diagnostics(
             assert len(data[FORECASTS]) > 300, f"Site {site}: expected > 300 forecasts, got {len(data[FORECASTS])}"  # type: ignore[arg-type, call-overload, index] # pyright: ignore[reportArgumentType, reportIndexIssue, reportOptionalSubscript, reportUnknownMemberType]
         assert diagnostics["energy_forecasts_graph"][solcast.dt_helper.now_utc().replace(hour=2, minute=0, second=0).isoformat()] == 3600.0  # type: ignore[call-overload, index]
 
-        await hass.services.async_call(DOMAIN, SERVICE_SET_HARD_LIMIT, {HARD_LIMIT: "5.0"}, blocking=True)
+        await hass.services.async_call(DOMAIN, SERVICE_SET_OPTIONS, {HARD_LIMIT: "5.0"}, blocking=True)
         await hass.async_block_till_done()  # Because integration reloads
         diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
         assert diagnostics["health_check"]["configuration"][HARD_LIMIT] == "5.0", "Expected hard limit to be updated to 5.0"  # type: ignore[call-overload, index]

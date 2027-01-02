@@ -652,9 +652,6 @@ YAML:
 | `solcast_solar.set_options` | Set any or all configuration options for the integration (may cause a re-load depending on options set). |
 | `solcast_solar.get_options` | Get all configuration options for the integration. |
 | `solcast_solar.diagnostic` | Run a health check of the integration and return a structured report. |
-| `solcast_solar.set_custom_hours` | (deprecated, use `set_options`) Set the custom X hours sensor number of hours. |
-| `solcast_solar.set_hard_limit` | (deprecated, use `set_options`) Set inverter forecast hard limit. |
-| `solcast_solar.remove_hard_limit` | (deprecated, use `set_options`) Remove inverter forecast hard limit. |
 
 > [!NOTE]
 >
@@ -1571,9 +1568,11 @@ Latest minor/patch releases.
 
 v4.7.1
 
-* Atomic writing of JSON files
+* Atomic writing of JSON files by @autoSteve
 * Use core JSON helpers by @autoSteve
 * Complete the European Portuguese (pt) translation by @GuilhermePintao
+* Refactor service action registration by @autoSteve
+* Remove deprecated actions set_custom_hours, set_hard_limit and remove_hard_limit by @autoSteve
 
 Full Changelog: https://github.com/BJReplay/ha-solcast-solar/compare/v4.7.0...v4.7.1
 

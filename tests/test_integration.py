@@ -63,6 +63,7 @@ from custom_components.solcast_solar.const import (
     EXCEPTION_DAMPEN_WITHOUT_GENERATION,
     EXCEPTION_EXPORT_NO_ENTITY,
     EXCEPTION_EXPORT_NO_LIMIT,
+    EXCEPTION_INVALID_CUSTOM_HOURS_FORMAT,
     EXCEPTION_NOT_A_SITE,
     EXCEPTION_SET_OPTIONS_EMPTY,
     EXCLUDE_SITES,
@@ -73,9 +74,6 @@ from custom_components.solcast_solar.const import (
     HARD_LIMIT_API,
     INFINITY_EXCLUDED,
     ISSUE_CORRUPT_FILE,
-    ISSUE_DEPRECATED_REMOVE_HARD_LIMIT,
-    ISSUE_DEPRECATED_SET_CUSTOM_HOURS,
-    ISSUE_DEPRECATED_SET_HARD_LIMIT,
     KEY_ESTIMATE,
     LAST_ATTEMPT,
     LAST_UPDATED,
@@ -89,10 +87,7 @@ from custom_components.solcast_solar.const import (
     SERVICE_GET_OPTIONS,
     SERVICE_QUERY_ESTIMATE_DATA,
     SERVICE_QUERY_FORECAST_DATA,
-    SERVICE_REMOVE_HARD_LIMIT,
-    SERVICE_SET_CUSTOM_HOURS,
     SERVICE_SET_DAMPENING,
-    SERVICE_SET_HARD_LIMIT,
     SERVICE_SET_OPTIONS,
     SERVICE_UPDATE,
     SITE,
@@ -169,10 +164,7 @@ ACTIONS = [
     SERVICE_GET_OPTIONS,
     SERVICE_QUERY_ESTIMATE_DATA,
     SERVICE_QUERY_FORECAST_DATA,
-    SERVICE_REMOVE_HARD_LIMIT,
     SERVICE_SET_DAMPENING,
-    SERVICE_SET_CUSTOM_HOURS,
-    SERVICE_SET_HARD_LIMIT,
     SERVICE_SET_OPTIONS,
     SERVICE_UPDATE,
 ]
@@ -473,9 +465,8 @@ async def test_api_failure(
             session_set(MOCK_BUSY)
             entry = await async_init_integration(hass, DEFAULT_INPUT2)
             assertions(entry)
-            if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY):
-                await hass.config_entries.async_remove(entry.entry_id)
-                await hass.async_block_till_done()
+            await hass.config_entries.async_remove(entry.entry_id)
+            await hass.async_block_till_done()
             session_clear(MOCK_BUSY)
             await set_presumed_dead(hass, entry, False)
 
@@ -484,9 +475,8 @@ async def test_api_failure(
                 session_set(returned)
                 entry = await async_init_integration(hass, DEFAULT_INPUT2)
                 assertions(entry)
-                if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY):
-                    await hass.config_entries.async_remove(entry.entry_id)
-                    await hass.async_block_till_done()
+                await hass.config_entries.async_remove(entry.entry_id)
+                await hass.async_block_till_done()
                 session_clear(returned)
                 await set_presumed_dead(hass, entry, False)
 
@@ -494,23 +484,20 @@ async def test_api_failure(
             session_set(MOCK_EXCEPTION, exception=ConnectionRefusedError)
             entry = await async_init_integration(hass, DEFAULT_INPUT2)
             assertions(entry)
-            if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY):
-                await hass.config_entries.async_remove(entry.entry_id)
-                await hass.async_block_till_done()
+            await hass.config_entries.async_remove(entry.entry_id)
+            await hass.async_block_till_done()
             await set_presumed_dead(hass, entry, False)
             session_set(MOCK_EXCEPTION, exception=TimeoutError)
             entry = await async_init_integration(hass, DEFAULT_INPUT2)
             assertions(entry)
-            if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY):
-                await hass.config_entries.async_remove(entry.entry_id)
-                await hass.async_block_till_done()
+            await hass.config_entries.async_remove(entry.entry_id)
+            await hass.async_block_till_done()
             await set_presumed_dead(hass, entry, False)
             session_set(MOCK_EXCEPTION, exception=ClientConnectionError)
             entry = await async_init_integration(hass, DEFAULT_INPUT2)
             assertions(entry)
-            if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY):
-                await hass.config_entries.async_remove(entry.entry_id)
-                await hass.async_block_till_done()
+            await hass.config_entries.async_remove(entry.entry_id)
+            await hass.async_block_till_done()
             session_clear(MOCK_EXCEPTION)
             await set_presumed_dead(hass, entry, False)
 
@@ -555,6 +542,7 @@ async def test_api_failure(
                         assert "pausing" not in caplog.text
 
                 assert await hass.config_entries.async_unload(entry.entry_id), "Config entry unload failed"
+                await hass.config_entries.async_remove(entry.entry_id)
                 if isinstance(test["exception"], str):
                     session_clear(test["exception"])
                 else:
@@ -576,6 +564,7 @@ async def test_api_failure(
         entry: ConfigEntry = await async_init_integration(hass, DEFAULT_INPUT2)
         await _wait_for_startup_tasks(hass, caplog)
         assert await hass.config_entries.async_unload(entry.entry_id), "Config entry unload failed"
+        await hass.config_entries.async_remove(entry.entry_id)
         await hass.async_block_till_done()
 
         # Test API too busy during get sites with the cache present
@@ -800,7 +789,6 @@ async def test_remaining_actions(
     recorder_mock: Recorder,
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
-    issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test remaining actions."""
 
@@ -823,6 +811,7 @@ async def test_remaining_actions(
         caplog.clear()
 
         # Switch to one API key and two sites to assert the initial clean-up
+        await hass.config_entries.async_remove(entry.entry_id)
         _LOGGER.debug("Switching to one API key and two sites")
         entry = await async_init_integration(hass, DEFAULT_INPUT1)
         solcast: SolcastApi = entry.runtime_data.coordinator.solcast
@@ -958,53 +947,6 @@ async def test_remaining_actions(
         assert "being overridden by an all sites entry" in caplog.text
         await _clear_granular_dampening()
 
-        # Test set/clear hard limit
-        odd_limits: list[dict[str, Any]] = [
-            {"set": {}, "expect": MultipleInvalid},  # No hard limit
-            {"set": {HARD_LIMIT: "zzzzzz"}, "expect": ServiceValidationError},  # Silly hard limit
-            {"set": {HARD_LIMIT: "-5"}, "expect": ServiceValidationError},  # Negative hard limit
-            {"set": {HARD_LIMIT: "5.0,5.0,5.0"}, "expect": ServiceValidationError},  # Too many hard limits
-        ]
-        for limits in odd_limits:
-            _LOGGER.debug("Test set odd hard limit: %s", limits)
-            with pytest.raises(limits["expect"]):
-                await hass.services.async_call(DOMAIN, SERVICE_SET_HARD_LIMIT, limits["set"], blocking=True)
-
-        async def _set_hard_limit(hard_limit: str) -> SolcastApi:
-            await hass.services.async_call(DOMAIN, SERVICE_SET_HARD_LIMIT, {HARD_LIMIT: hard_limit}, blocking=True)
-            await hass.async_block_till_done()
-            return entry.runtime_data.coordinator.solcast
-
-        async def _remove_hard_limit() -> SolcastApi:
-            await hass.services.async_call(DOMAIN, SERVICE_REMOVE_HARD_LIMIT, {}, blocking=True)
-            await hass.async_block_till_done()
-            return entry.runtime_data.coordinator.solcast
-
-        _LOGGER.debug("Test set reasonable hard limit")
-        solcast = await _set_hard_limit("5.0")
-        assert solcast.hard_limit == "5.0"
-        issue = issue_registry.async_get_issue(DOMAIN, ISSUE_DEPRECATED_SET_HARD_LIMIT)
-        assert issue is not None, "Issue ISSUE_DEPRECATED_SET_HARD_LIMIT should exist"
-        assert issue.translation_placeholders is not None
-        assert issue.translation_placeholders.get("deprecated_action") == SERVICE_SET_HARD_LIMIT
-        assert "Build hard limit period values from scratch for forecast" in caplog.text
-        assert "Build hard limit period values from scratch for undampened forecast" in caplog.text
-        for estimate in [ESTIMATE, ESTIMATE10, ESTIMATE90]:
-            assert len(solcast._sites_hard_limit["all"][estimate]) > 0
-            assert len(solcast._sites_hard_limit_undampened["all"][estimate]) > 0
-        assert re.search("Build hard limit processing took.+seconds for forecast", caplog.text)
-        assert re.search("Build hard limit processing took.+seconds for undampened forecast", caplog.text)
-
-        _LOGGER.debug("Test set large hard limit")
-        solcast = await _set_hard_limit("5000")
-        assert solcast.hard_limit == "5000.0"
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set").state == "5.0 MW"  # type: ignore[union-attr]
-
-        _LOGGER.debug("Test set huge hard limit")
-        solcast = await _set_hard_limit("5000000")
-        assert solcast.hard_limit == "5000000.0"
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set").state == "5.0 GW"  # type: ignore[union-attr]
-
         assert await hass.config_entries.async_unload(entry.entry_id), "Config entry unload failed"
         await hass.async_block_till_done()
 
@@ -1012,6 +954,7 @@ async def test_remaining_actions(
         caplog.clear()
 
         # Switch to using two API keys, three sites, start with an out-of-date usage cache
+        await hass.config_entries.async_remove(entry.entry_id)
         _LOGGER.debug("Switch to using two API keys, three sites")
         usage_file = Path(f"{config_dir}/solcast-usage.json")
         data = json.loads(usage_file.read_text(encoding="utf-8"))
@@ -1021,90 +964,7 @@ async def test_remaining_actions(
         config[API_LIMIT] = "8,8"
         session_reset_usage()
         entry = await async_init_integration(hass, config)
-
-        _LOGGER.debug("Test disable hard limit")
-        solcast = await _set_hard_limit("100.0,100.0")
-        assert solcast.hard_limit == "100.0,100.0"
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set_1").state == "False"  # type: ignore[union-attr]
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set_2").state == "False"  # type: ignore[union-attr]
-
-        _LOGGER.debug("Test disable hard limit via zero for both API keys")
-        solcast = await _set_hard_limit("0,0")
-        assert solcast.hard_limit == "100.0,100.0"
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set_1").state == "False"  # type: ignore[union-attr]
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set_2").state == "False"  # type: ignore[union-attr]
-
-        _LOGGER.debug("Test set hard limit for both API keys")
-        solcast = await _set_hard_limit("5.0,5.0")
-        assert solcast.hard_limit == "5.0,5.0"
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set_1").state == "5.0 kW"  # type: ignore[union-attr]
-        assert hass.states.get("sensor.solcast_pv_forecast_hard_limit_set_2").state == "5.0 kW"  # type: ignore[union-attr]
-        assert "Build hard limit period values from scratch for forecast" in caplog.text
-        assert "Build hard limit period values from scratch for undampened forecast" in caplog.text
-        for api_key in entry.options[API_KEY].split(","):
-            for estimate in [ESTIMATE, ESTIMATE10, ESTIMATE90]:
-                assert len(solcast._sites_hard_limit[api_key][estimate]) > 0
-                assert len(solcast._sites_hard_limit_undampened[api_key][estimate]) > 0
-        assert re.search("Build hard limit processing took.+seconds for forecast", caplog.text)
-        assert re.search("Build hard limit processing took.+seconds for undampened forecast", caplog.text)
-
-        caplog.clear()
-        _LOGGER.debug("Test set single hard limit value for both API keys")
-        solcast = await _remove_hard_limit()
-        assert solcast.hard_limit == "100.0"
-        issue = issue_registry.async_get_issue(DOMAIN, ISSUE_DEPRECATED_REMOVE_HARD_LIMIT)
-        assert issue is not None, "Issue ISSUE_DEPRECATED_REMOVE_HARD_LIMIT should exist"
-        assert issue.translation_placeholders is not None
-        assert issue.translation_placeholders.get("deprecated_action") == SERVICE_REMOVE_HARD_LIMIT
-        for estimate in [ESTIMATE, ESTIMATE10, ESTIMATE90]:
-            assert len(solcast._sites_hard_limit["all"][estimate]) == 0
-            assert len(solcast._sites_hard_limit_undampened["all"][estimate]) == 0
-        assert re.search("Build hard limit processing took.+seconds for forecast", caplog.text) is None, (
-            "Hard limit processing log should not appear for forecast"
-        )
-        assert re.search("Build hard limit processing took.+seconds for undampened forecast", caplog.text) is None, (
-            "Hard limit processing log should not appear for undampened forecast"
-        )
-
-        caplog.clear()
-        _LOGGER.debug("Test set hard limit back to multi after single (single to multi transition)")
-        solcast = await _set_hard_limit("5.0,5.0")
-        assert solcast.hard_limit == "5.0,5.0"
-        assert "Hard limit changed from single to multi" in caplog.text
-
-        # Test set custom hours sensor
-        _LOGGER.debug("Test set custom hours sensor with invalid inputs")
-        invalid_hours = [
-            {"set": {"hours": "gah!"}, "expect": ServiceValidationError},
-            {"set": {"hours": "3.5"}, "expect": ServiceValidationError},
-            {"set": {"hours": "0"}, "expect": ServiceValidationError},
-            {"set": {"hours": "-5"}, "expect": ServiceValidationError},
-            {"set": {"hours": "145"}, "expect": ServiceValidationError},
-        ]
-        for hours_test in invalid_hours:
-            _LOGGER.debug("Test set invalid custom hours: %s", hours_test)
-            with pytest.raises(hours_test["expect"]):
-                await hass.services.async_call(DOMAIN, SERVICE_SET_CUSTOM_HOURS, hours_test["set"], blocking=True)
-
-        async def _set_custom_hours(hours: str) -> SolcastApi:
-            await hass.services.async_call(DOMAIN, SERVICE_SET_CUSTOM_HOURS, {"hours": hours}, blocking=True)
-            await hass.async_block_till_done()
-            return entry.runtime_data.coordinator.solcast
-
-        _LOGGER.debug("Test set custom hours valid inputs")
-        solcast = await _set_custom_hours("1")
-        assert solcast.custom_hour_sensor == 1
-        assert entry.options[CUSTOM_HOURS] == 1
-        issue = issue_registry.async_get_issue(DOMAIN, ISSUE_DEPRECATED_SET_CUSTOM_HOURS)
-        assert issue is not None, "Issue ISSUE_DEPRECATED_SET_CUSTOM_HOURS should exist"
-        assert issue.translation_placeholders is not None
-        assert issue.translation_placeholders.get("deprecated_action") == SERVICE_SET_CUSTOM_HOURS
-        solcast = await _set_custom_hours("144")
-        assert solcast.custom_hour_sensor == 144
-        assert entry.options[CUSTOM_HOURS] == 144
-        solcast = await _set_custom_hours("  24  ")
-        assert solcast.custom_hour_sensor == 24
-        assert entry.options[CUSTOM_HOURS] == 24
+        solcast = entry.runtime_data.coordinator.solcast
 
         caplog.clear()
 
@@ -1457,12 +1317,69 @@ async def test_remaining_actions(
         await hass.async_block_till_done()
 
         # Test call an action with no entry loaded
-        with pytest.raises(ServiceValidationError):
+        with pytest.raises(ServiceValidationError) as exc_info:
             await hass.services.async_call(DOMAIN, "update_forecasts", {}, blocking=True)
-        assert "Integration not loaded" in caplog.text
+        assert exc_info.value.translation_key == "service_config_entry_not_loaded"
 
         no_error_or_exception(caplog)
 
+    finally:
+        assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    ("options", "hard_limit", "expected_states"),
+    [
+        pytest.param(DEFAULT_INPUT1, "5000000", {"sensor.solcast_pv_forecast_hard_limit_set": "5.0 GW"}, id="large-limit"),
+        pytest.param(
+            DEFAULT_INPUT2,
+            "5000000,0",
+            {
+                "sensor.solcast_pv_forecast_hard_limit_set_1": "5.0 GW",
+                "sensor.solcast_pv_forecast_hard_limit_set_2": "False",
+            },
+            id="one-account-disabled",
+        ),
+        pytest.param(
+            DEFAULT_INPUT2,
+            "0,0",
+            {
+                "sensor.solcast_pv_forecast_hard_limit_set_1": "False",
+                "sensor.solcast_pv_forecast_hard_limit_set_2": "False",
+            },
+            id="both-accounts-disabled",
+        ),
+    ],
+)
+async def test_set_options_hard_limit(
+    hass: HomeAssistant, options: dict[str, Any], hard_limit: str, expected_states: dict[str, str]
+) -> None:
+    """Hard-limit options update the diagnostic sensors across reload."""
+    try:
+        await async_init_integration(hass, copy.deepcopy(options))
+        await hass.services.async_call(DOMAIN, SERVICE_SET_OPTIONS, {HARD_LIMIT: hard_limit}, blocking=True)
+        await hass.async_block_till_done()
+
+        for entity_id, expected in expected_states.items():
+            state = hass.states.get(entity_id)
+            assert state is not None
+            assert state.state == expected
+    finally:
+        assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_set_options_custom_hours_format(hass: HomeAssistant) -> None:
+    """Malformed custom hours fail without changing the saved option."""
+    try:
+        entry = await async_init_integration(hass, copy.deepcopy(DEFAULT_INPUT1))
+        previous_hours = entry.options[CUSTOM_HOURS]
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await hass.services.async_call(DOMAIN, SERVICE_SET_OPTIONS, {CUSTOM_HOURS: "3.5"}, blocking=True)
+
+        assert exc_info.value.translation_key == EXCEPTION_INVALID_CUSTOM_HOURS_FORMAT
+        assert entry.options[CUSTOM_HOURS] == previous_hours
     finally:
         assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
 

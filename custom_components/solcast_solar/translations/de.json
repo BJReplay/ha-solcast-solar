@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Die Nutzungsdaten sind beschädigt. Überprüfen oder löschen Sie „config/solcast_solar/solcast-usage.json“."
     },
-    "integration_not_loaded": {
-      "message": "Integration nicht geladen, keine Aktion ausgeführt."
-    },
     "integration_prior_crash": {
       "message": "Die Integration konnte zuvor nicht geladen werden und wird nach einer Verzögerung erneut versucht."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "Die Aktion `{deprecated_action}` ist veraltet und wird in einer zukünftigen Version entfernt. Verwenden Sie stattdessen die Aktion `{new_action}`.",
-      "title": "Veraltete Aktion"
-    },
     "advanced_deprecated": {
       "description": "Erweiterte Konfigurationsoption(en) `{option}` wurden in `{new_option}` geändert. Bitte aktualisieren Sie Ihre erweiterten Konfigurationsoptionen, um den neuen Optionsnamen zu verwenden.{stops_working}",
       "title": "Erweiterte Option veraltet"
@@ -608,20 +601,6 @@
       },
       "name": "Prognosedaten herunterladen"
     },
-    "remove_hard_limit": {
-      "description": "Eingestelltes Limit entfernen.",
-      "name": "Entfernen Sie die fester Grenze der Wechselrichterprognose"
-    },
-    "set_custom_hours": {
-      "description": "Legen Sie die benutzerdefinierte Anzahl der Stunden für den X-Stunden-Sensor fest.",
-      "fields": {
-        "hours": {
-          "description": "Anzahl der einzustellenden Stunden (1-144).",
-          "name": "Std"
-        }
-      },
-      "name": "Set custom hours sensor"
-    },
     "set_dampening": {
       "description": "Legen Sie prognostizierte Dämpfungsfaktoren fest.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Setzen Sie dämpfende Prognosen"
-    },
-    "set_hard_limit": {
-      "description": "Vermeiden Sie, dass die prognostizierten Werte höher sind, als der Wechselrichter erzeugen kann.",
-      "fields": {
-        "hard_limit": {
-          "description": "Stellen Sie den maximalen Wert in Watt ein, den der Wechselrichter erzeugen kann. Verwenden Sie 0, um den Grenzwert zu deaktivieren.",
-          "name": "Grenzwert in Watt"
-        }
-      },
-      "name": "Legen Sie den fester Grenzwert für die Wechselrichterprognose fest"
     },
     "set_options": {
       "description": "Setzt eine oder mehrere Integrationskonfigurationsoptionen.",

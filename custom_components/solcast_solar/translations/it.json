@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "I dati di utilizzo sono corrotti, controllare o eliminare `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integrazione non caricata, nessuna azione eseguita."
-    },
     "integration_prior_crash": {
       "message": "L'integrazione non è riuscita a caricarsi in precedenza, si riprova dopo un ritardo."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "L'azione `{deprecated_action}` è obsoleta e verrà rimossa in una versione futura. Utilizzare invece l'azione `{new_action}`.",
-      "title": "Azione obsoleta"
-    },
     "advanced_deprecated": {
       "description": "L'opzione di configurazione avanzata `{option}` è stata modificata in `{new_option}`. Aggiorna le opzioni di configurazione avanzate per utilizzare il nuovo nome dell'opzione.{stops_working}",
       "title": "Opzione avanzata deprecata"
@@ -608,20 +601,6 @@
       },
       "name": "Interroga i dati delle previsioni"
     },
-    "remove_hard_limit": {
-      "description": "Rimuovi il limite impostato.",
-      "name": "Rimuovi il limite rigido delle previsioni dell'inverter"
-    },
-    "set_custom_hours": {
-      "description": "Imposta il numero di ore personalizzato del sensore X.",
-      "fields": {
-        "hours": {
-          "description": "Numero di ore da impostare (1-144).",
-          "name": "Ore"
-        }
-      },
-      "name": "Imposta il sensore orario personalizzato"
-    },
     "set_dampening": {
       "description": "Imposta i fattori di smorzamento delle previsioni.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Imposta lo smorzamento delle previsioni"
-    },
-    "set_hard_limit": {
-      "description": "Impedisci che i valori di previsione siano superiori a quelli che l'inverter può produrre.",
-      "fields": {
-        "hard_limit": {
-          "description": "Imposta il valore massimo in Watt che l'inverter può produrre. Usare 0 per disabilitare il limite.",
-          "name": "Valore limite in Watt"
-        }
-      },
-      "name": "Imposta il limite rigido delle previsioni dell'inverter"
     },
     "set_options": {
       "description": "Imposta una o più opzioni di configurazione dell'integrazione.",
