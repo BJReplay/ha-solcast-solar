@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Los datos de uso están corruptos, verifique o elimine `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integración no cargada, no se realiza acción."
-    },
     "integration_prior_crash": {
       "message": "La integración no se pudo cargar anteriormente; se intentará nuevamente después de un retraso."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "La acción `{deprecated_action}` está obsoleta y se eliminará en una versión futura. Use la acción `{new_action}` en su lugar.",
-      "title": "Acción obsoleta"
-    },
     "advanced_deprecated": {
       "description": "La(s) opción(es) de configuración avanzada `{option}` cambiaron a `{new_option}`. Actualice sus opciones de configuración avanzada para usar el nuevo nombre de opción.{stops_working}",
       "title": "Opción avanzada obsoleta"
@@ -608,20 +601,6 @@
       },
       "name": "Consultar datos de previsión"
     },
-    "remove_hard_limit": {
-      "description": "Eliminar límite establecido.",
-      "name": "Eliminar el límite estricto de previsión del inversor"
-    },
-    "set_custom_hours": {
-      "description": "Establezca el número de horas del sensor X personalizado.",
-      "fields": {
-        "hours": {
-          "description": "Número de horas a configurar (1-144).",
-          "name": "Horas"
-        }
-      },
-      "name": "Establecer sensor de horas personalizado"
-    },
     "set_dampening": {
       "description": "Establecer factores de amortiguación de pronóstico.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Los pronósticos se están atenuando"
-    },
-    "set_hard_limit": {
-      "description": "Evitar que los valores previstos sean superiores a los que el inversor puede producir.",
-      "fields": {
-        "hard_limit": {
-          "description": "Establezca el valor máximo en vatios que puede producir el inversor. Use 0 para desactivar el límite.",
-          "name": "Valor límite en Watts"
-        }
-      },
-      "name": "Establecer límite estricto de previsión del inversor"
     },
     "set_options": {
       "description": "Establece una o más opciones de configuración de la integración.",

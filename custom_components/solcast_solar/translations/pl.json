@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Dane użytkowania są uszkodzone. Sprawdź lub usuń plik `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integracja nie została załadowana, nie wykonuje akcji."
-    },
     "integration_prior_crash": {
       "message": "Integracja nie mogła się wcześniej załadować, ponawianie próby po opóźnieniu."
     },
@@ -309,10 +306,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "Akcja `{deprecated_action}` jest przestarzała i zostanie usunięta w przyszłej wersji. Zamiast tego użyj akcji `{new_action}`.",
-      "title": "Przestarzała akcja"
-    },
     "advanced_deprecated": {
       "description": "Zaawansowana opcja konfiguracyjna `{option}` została zmieniona na `{new_option}`. Zaktualizuj swoje zaawansowane opcje konfiguracyjne, aby używać nowej nazwy opcji.{stops_working}",
       "title": "Zaawansowana opcja przestarzała"
@@ -608,20 +601,6 @@
       },
       "name": "Pobierz dane prognoz"
     },
-    "remove_hard_limit": {
-      "description": "Usuń ustawiony limit.",
-      "name": "Usuń twardy limit prognoz inwertera"
-    },
-    "set_custom_hours": {
-      "description": "Ustaw niestandardową liczbę godzin czujnika X godzin.",
-      "fields": {
-        "hours": {
-          "description": "Liczba godzin do ustawienia (1-144).",
-          "name": "Godziny"
-        }
-      },
-      "name": "Ustaw niestandardowy czujnik godzin"
-    },
     "set_dampening": {
       "description": "Ustaw prognozowane współczynniki tłumienia.",
       "fields": {
@@ -635,16 +614,6 @@
         }
       },
       "name": "Ustaw tłumienie prognoz"
-    },
-    "set_hard_limit": {
-      "description": "Zabrania wartości prognoz przekraczających maksymalną moc inwertera.",
-      "fields": {
-        "hard_limit": {
-          "description": "Ustaw maksymalną wartość w watach, jaką może wyprodukować inwerter. Użyj 0, aby wyłączyć limit.",
-          "name": "Wartość limitu w watach"
-        }
-      },
-      "name": "Ustaw twardy limit prognoz inwertera"
     },
     "set_options": {
       "description": "Ustawia jedną lub więcej opcji konfiguracji integracji.",

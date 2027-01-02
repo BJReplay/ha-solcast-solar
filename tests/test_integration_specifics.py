@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 import unittest.mock
 
+from custom_components.solcast_solar import async_setup
 from custom_components.solcast_solar.config_flow import validate_sites
 from custom_components.solcast_solar.const import (
     ADVANCED_AUTOMATED_DAMPENING_GENERATION_FETCH_DELAY,
@@ -39,10 +40,7 @@ from custom_components.solcast_solar.const import (
     SERVICE_GET_OPTIONS,
     SERVICE_QUERY_ESTIMATE_DATA,
     SERVICE_QUERY_FORECAST_DATA,
-    SERVICE_REMOVE_HARD_LIMIT,
-    SERVICE_SET_CUSTOM_HOURS,
     SERVICE_SET_DAMPENING,
-    SERVICE_SET_HARD_LIMIT,
     SERVICE_SET_OPTIONS,
     SERVICE_UPDATE,
     SITE,
@@ -78,6 +76,8 @@ from . import (
     simulated,
 )
 from .test_integration import _exec_update_actuals, _wait_for_update, patch_solcast_api
+
+from tests.common import MockConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -649,10 +649,7 @@ async def test_service_supports_response(
             SERVICE_CLEAR_DATA,
             SERVICE_FORCE_UPDATE_ESTIMATES,
             SERVICE_FORCE_UPDATE_FORECASTS,
-            SERVICE_REMOVE_HARD_LIMIT,
-            SERVICE_SET_CUSTOM_HOURS,
             SERVICE_SET_DAMPENING,
-            SERVICE_SET_HARD_LIMIT,
             SERVICE_SET_OPTIONS,
             SERVICE_UPDATE,
         }
@@ -671,6 +668,59 @@ async def test_service_supports_response(
                 f"Action '{action_name}' should not have SupportsResponse.ONLY, got {registered[action_name].supports_response}"
             )
 
+    finally:
+        assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
+
+
+@pytest.mark.parametrize(
+    ("action", "return_response"),
+    [
+        pytest.param(SERVICE_UPDATE, False, id="update"),
+        pytest.param(SERVICE_GET_OPTIONS, True, id="response"),
+    ],
+)
+async def test_service_entry_not_loaded(hass: HomeAssistant, action: str, return_response: bool) -> None:
+    """Actions exist before entry setup."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    assert await async_setup(hass, {})
+
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await hass.services.async_call(DOMAIN, action, {}, blocking=True, return_response=return_response)
+
+    assert exc_info.value.translation_key == "service_config_entry_not_loaded"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_service_registration_survives_reload(hass: HomeAssistant) -> None:
+    """Permanent dispatchers use the replacement runtime after reload."""
+    try:
+        entry = await async_init_integration(hass, copy.deepcopy(DEFAULT_INPUT1))
+        registered = hass.services.async_services_for_domain(DOMAIN)
+        previous_actions = entry.runtime_data.service_actions
+        previous_updater = entry.runtime_data.coordinator.updater
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        assert hass.services.async_services_for_domain(DOMAIN) == registered
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await hass.services.async_call(DOMAIN, SERVICE_GET_OPTIONS, {}, blocking=True, return_response=True)
+        assert exc_info.value.translation_key == "service_config_entry_not_loaded"
+
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.runtime_data.service_actions is not previous_actions
+        assert hass.services.async_services_for_domain(DOMAIN) == registered
+
+        with (
+            unittest.mock.patch.object(previous_updater, "forecast_update", new_callable=unittest.mock.AsyncMock) as old_update,
+            unittest.mock.patch.object(
+                entry.runtime_data.coordinator.updater, "forecast_update", new_callable=unittest.mock.AsyncMock
+            ) as update,
+        ):
+            await hass.services.async_call(DOMAIN, SERVICE_FORCE_UPDATE_FORECASTS, {}, blocking=True)
+            await hass.async_block_till_done()
+        old_update.assert_not_awaited()
+        update.assert_awaited_once()
     finally:
         assert await async_cleanup_integration_tests(hass), "Integration test cleanup failed"
 

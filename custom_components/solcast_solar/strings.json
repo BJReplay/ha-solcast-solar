@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Usage data is corrupt, check or delete `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integration not loaded, not performing action."
-    },
     "integration_prior_crash": {
       "message": "Integration failed to load previously, trying again after a delay."
     },
@@ -312,10 +309,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "The `{deprecated_action}` action is deprecated and will be removed in a future release. Use the `{new_action}` action instead.",
-      "title": "Deprecated action"
-    },
     "advanced_deprecated": {
       "description": "Advanced configuration option(s) `{option}` changed to `{new_option}`. Please update your advanced configuration options to use the new option name.{stops_working}",
       "title": "Advanced option deprecated"
@@ -611,20 +604,6 @@
       },
       "name": "Query forecast data"
     },
-    "remove_hard_limit": {
-      "description": "Remove set limit.",
-      "name": "Remove inverter forecast hard limit"
-    },
-    "set_custom_hours": {
-      "description": "Set the custom X hours sensor number of hours.",
-      "fields": {
-        "hours": {
-          "description": "Number of hours to set (1-144).",
-          "name": "Hours"
-        }
-      },
-      "name": "Set custom hours sensor"
-    },
     "set_dampening": {
       "description": "Set forecast dampening factors.",
       "fields": {
@@ -638,16 +617,6 @@
         }
       },
       "name": "Set forecasts dampening"
-    },
-    "set_hard_limit": {
-      "description": "Prevent forecast values being higher than the inverter can produce.",
-      "fields": {
-        "hard_limit": {
-          "description": "Set the max value in Watts that the inverter can produce. Use 0 to disable the hard limit.",
-          "name": "Limit value in Watts"
-        }
-      },
-      "name": "Set inverter forecast hard limit"
     },
     "set_options": {
       "description": "Set one or more integration configuration options.",

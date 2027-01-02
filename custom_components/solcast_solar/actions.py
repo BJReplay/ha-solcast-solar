@@ -1,26 +1,26 @@
 """Solcast service actions."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from enum import Enum
+from functools import partial
 from pathlib import Path
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers import (
     config_validation as cv,
     entity_registry as er,
-    issue_registry as ir,
+    service,
 )
 from homeassistant.util import dt as dt_util
 
 from .advanced import async_is_allow_exceed_api_limit
 from .const import (
-    ACTION,
     ACTUALS_ATTEMPT,
     ACTUALS_UPDATED,
     API_ACTUALS_USED,
@@ -62,7 +62,6 @@ from .const import (
     EXCEPTION_EXPORT_NO_ENTITY,
     EXCEPTION_EXPORT_NO_LIMIT,
     EXCEPTION_INIT_KEY_INVALID,
-    EXCEPTION_INTEGRATION_NOT_LOADED,
     EXCEPTION_INVALID_QUERY_RANGE,
     EXCEPTION_NOT_A_SITE,
     EXCEPTION_SET_OPTIONS_EMPTY,
@@ -74,17 +73,11 @@ from .const import (
     GET_ACTUALS,
     HARD_LIMIT,
     HARD_LIMIT_API,
-    HOURS,
-    ISSUE_ACTION_DEPRECATED,
-    ISSUE_DEPRECATED_REMOVE_HARD_LIMIT,
-    ISSUE_DEPRECATED_SET_CUSTOM_HOURS,
-    ISSUE_DEPRECATED_SET_HARD_LIMIT,
     KEY_ESTIMATE,
     LAST_ATTEMPT,
     LAST_UPDATED,
     NEED_HISTORY_HOURS,
     RESOURCE_ID,
-    SCHEMA,
     SERVICE_CLEAR_DATA,
     SERVICE_DIAGNOSTIC,
     SERVICE_FORCE_UPDATE_ESTIMATES,
@@ -93,10 +86,7 @@ from .const import (
     SERVICE_GET_OPTIONS,
     SERVICE_QUERY_ESTIMATE_DATA,
     SERVICE_QUERY_FORECAST_DATA,
-    SERVICE_REMOVE_HARD_LIMIT,
-    SERVICE_SET_CUSTOM_HOURS,
     SERVICE_SET_DAMPENING,
-    SERVICE_SET_HARD_LIMIT,
     SERVICE_SET_OPTIONS,
     SERVICE_UPDATE,
     SITE,
@@ -115,7 +105,6 @@ from .const import (
     SITE_INFO,
     SITES_STATUS,
     STATUS,
-    SUPPORTS_RESPONSE as SUPPORTS_RESPONSE_KEY,
     TASK_ACTUALS_FETCH,
     TASK_FORECASTS_FETCH,
     TASK_FORECASTS_FETCH_IMMEDIATE,
@@ -200,37 +189,7 @@ SERVICE_SET_OPTIONS_SCHEMA: Final = All(
     }
 )
 
-# Deprecated
-SERVICE_HARD_LIMIT_SCHEMA: Final = All(
-    {
-        Required(HARD_LIMIT): cv.string,
-    }
-)
-SERVICE_CUSTOM_HOURS_SCHEMA: Final = All(
-    {
-        Required(HOURS): cv.string,
-    }
-)
-
 _LOGGER = get_logger(__name__)
-
-_ALL_ACTIONS: Final = [
-    SERVICE_CLEAR_DATA,
-    SERVICE_DIAGNOSTIC,
-    SERVICE_FORCE_UPDATE_ESTIMATES,
-    SERVICE_FORCE_UPDATE_FORECASTS,
-    SERVICE_GET_DAMPENING,
-    SERVICE_GET_OPTIONS,
-    SERVICE_QUERY_ESTIMATE_DATA,
-    SERVICE_QUERY_FORECAST_DATA,
-    SERVICE_SET_DAMPENING,
-    SERVICE_SET_OPTIONS,
-    SERVICE_UPDATE,
-    # Deprecated...
-    SERVICE_REMOVE_HARD_LIMIT,
-    SERVICE_SET_CUSTOM_HOURS,
-    SERVICE_SET_HARD_LIMIT,
-]
 
 
 class ServiceActions:
@@ -259,7 +218,6 @@ class ServiceActions:
         self._coordinator = coordinator
         self._solcast = solcast
         self._updater = updater
-        self._register()
 
     async def async_update_forecast(self, call: ServiceCall | None = None, **kwargs: Any) -> None:
         """Handle update forecast action and internal forecast refresh requests."""
@@ -342,64 +300,6 @@ class ServiceActions:
         await self._hass.async_block_till_done()
         await self._solcast.sites_cache.delete_solcast_file()
         await self._coordinator.update_integration_listeners()
-
-    def _get_service_actions(self) -> dict[str, dict[str, Any]]:
-        """Return the mapping of service action names to their configuration.
-
-        Returns:
-            The service action definitions for registration.
-
-        """
-        return {
-            SERVICE_CLEAR_DATA: {ACTION: self.async_clear_solcast_data},
-            SERVICE_DIAGNOSTIC: {
-                ACTION: self.async_diagnostic,
-                SCHEMA: None,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_FORCE_UPDATE_ESTIMATES: {ACTION: self.async_force_update_estimates},
-            SERVICE_FORCE_UPDATE_FORECASTS: {ACTION: self.async_force_update_forecast},
-            SERVICE_GET_DAMPENING: {
-                ACTION: self.async_get_dampening,
-                SCHEMA: SERVICE_DAMP_GET_SCHEMA,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_GET_OPTIONS: {
-                ACTION: self.async_get_options,
-                SCHEMA: None,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_QUERY_ESTIMATE_DATA: {
-                ACTION: self.async_get_estimate_data,
-                SCHEMA: SERVICE_QUERY_ESTIMATE_SCHEMA,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_QUERY_FORECAST_DATA: {
-                ACTION: self.async_get_forecast_data,
-                SCHEMA: SERVICE_QUERY_SCHEMA,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_SET_DAMPENING: {ACTION: self.async_set_dampening, SCHEMA: SERVICE_DAMP_SCHEMA},
-            SERVICE_SET_OPTIONS: {ACTION: self.async_set_options, SCHEMA: SERVICE_SET_OPTIONS_SCHEMA},
-            SERVICE_UPDATE: {ACTION: self.async_update_forecast},
-            # Deprecated...
-            SERVICE_REMOVE_HARD_LIMIT: {ACTION: self.async_remove_hard_limit},
-            SERVICE_SET_CUSTOM_HOURS: {ACTION: self.async_set_custom_hours, SCHEMA: SERVICE_CUSTOM_HOURS_SCHEMA},
-            SERVICE_SET_HARD_LIMIT: {ACTION: self.async_set_hard_limit, SCHEMA: SERVICE_HARD_LIMIT_SCHEMA},
-        }
-
-    def _register(self) -> None:
-        """Register all service actions with Home Assistant."""
-        for action, call in self._get_service_actions().items():
-            _LOGGER.debug("Register action %s.%s", DOMAIN, action)
-            self._hass.services.async_remove(DOMAIN, action)  # Remove the stub action
-            if call.get(SUPPORTS_RESPONSE_KEY):
-                self._hass.services.async_register(DOMAIN, action, call[ACTION], call[SCHEMA], call[SUPPORTS_RESPONSE_KEY])
-                continue
-            if call.get(SCHEMA):
-                self._hass.services.async_register(DOMAIN, action, call[ACTION], call[SCHEMA])
-                continue
-            self._hass.services.async_register(DOMAIN, action, call[ACTION])
 
     async def async_get_forecast_data(self, call: ServiceCall) -> dict[str, Any] | None:
         """Handle query forecast data action.
@@ -731,84 +631,6 @@ class ServiceActions:
         sync_legacy_keys(opt)
         self._hass.config_entries.async_update_entry(self._entry, options=opt)
 
-    async def async_set_hard_limit(self, call: ServiceCall) -> None:
-        """Handle set hard limit action (deprecated).
-
-        Arguments:
-            call: The data to act on: a hard limit.
-
-        Raises:
-            ServiceValidationError: Notify Home Assistant that an error has occurred, with translation.
-
-        """
-        _LOGGER.warning("Action: Set hard limit (deprecated, use set_options instead)")
-        self._raise_deprecation_issue(ISSUE_DEPRECATED_SET_HARD_LIMIT, SERVICE_SET_HARD_LIMIT)
-
-        hard_limit = call.data.get(HARD_LIMIT, "100.0")
-        validated, error = validate_hard_limit_value(hard_limit, len(self._entry.options[CONF_API_KEY].split(",")))
-        if error is not None:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key=error)
-
-        opt = {**self._entry.options}
-        opt[HARD_LIMIT_API] = validated
-        self._hass.config_entries.async_update_entry(self._entry, options=opt)
-
-    async def async_set_custom_hours(self, call: ServiceCall) -> None:
-        """Handle set custom hours sensor action (deprecated).
-
-        Arguments:
-            call: The data to act on: a number of hours for the custom hour sensor.
-
-        Raises:
-            ServiceValidationError: Notify that a validation error has occurred.
-
-        """
-        _LOGGER.warning("Action: Set custom hours sensor (deprecated, use set_options instead)")
-        self._raise_deprecation_issue(ISSUE_DEPRECATED_SET_CUSTOM_HOURS, SERVICE_SET_CUSTOM_HOURS)
-
-        hours_str = call.data.get(HOURS, "")
-        hour_val, error = validate_custom_hours_value(hours_str)
-        if error is not None:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key=error)
-
-        opt = {**self._entry.options}
-        opt[CUSTOM_HOURS] = hour_val
-        sync_legacy_keys(opt)
-        self._hass.config_entries.async_update_entry(self._entry, options=opt)
-
-    async def async_remove_hard_limit(self, call: ServiceCall) -> None:
-        """Handle remove hard limit action (deprecated).
-
-        Arguments:
-            call: Not used.
-
-        """
-        _LOGGER.warning("Action: Remove hard limit (deprecated, use set_options instead)")
-        self._raise_deprecation_issue(ISSUE_DEPRECATED_REMOVE_HARD_LIMIT, SERVICE_REMOVE_HARD_LIMIT)
-
-        opt = {**self._entry.options}
-        opt[HARD_LIMIT_API] = "100.0"
-        self._hass.config_entries.async_update_entry(self._entry, options=opt)
-
-    def _raise_deprecation_issue(self, issue_id: str, action_name: str) -> None:
-        """Raise an ignorable repair issue for a deprecated action.
-
-        Arguments:
-            issue_id: The unique issue identifier.
-            action_name: The deprecated action name.
-
-        """
-        ir.async_create_issue(
-            self._hass,
-            DOMAIN,
-            issue_id,
-            is_fixable=False,
-            is_persistent=False,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key=ISSUE_ACTION_DEPRECATED,
-            translation_placeholders={"deprecated_action": action_name, "new_action": SERVICE_SET_OPTIONS},
-        )
-
 
 def _is_unset_timestamp(value: Any) -> bool:
     """Return whether a timestamp-like value has not been meaningfully set."""
@@ -1095,39 +917,28 @@ def build_health_check_report(hass: HomeAssistant, coordinator: SolcastUpdateCoo
     }
 
 
-async def stub_action(call: ServiceCall) -> None:
-    """Raise an exception on action when the entry is not loaded.
+@callback
+def async_setup_services(hass: HomeAssistant) -> None:
+    """Register service actions."""
 
-    Arguments:
-        call: Not used.
+    async def async_dispatch(
+        action: Callable[[ServiceActions, ServiceCall], Awaitable[ServiceResponse | None]],
+        call: ServiceCall,
+    ) -> ServiceResponse | None:
+        entry = service.async_get_config_entry(hass, DOMAIN, None)
+        return await action(entry.runtime_data.service_actions, call)
 
-    Raises:
-        ServiceValidationError: Notify the caller that the integration is not loaded.
-
-    """
-    _LOGGER.error("Integration not loaded")
-    raise ServiceValidationError(translation_domain=DOMAIN, translation_key=EXCEPTION_INTEGRATION_NOT_LOADED)
-
-
-def register_stub_actions(hass: HomeAssistant) -> None:
-    """Register all actions to return an error state initially.
-
-    Arguments:
-        hass: The Home Assistant instance.
-
-    """
-    for action in _ALL_ACTIONS:
-        hass.services.async_register(DOMAIN, action, stub_action)
-
-
-def unregister_actions(hass: HomeAssistant) -> None:
-    """Replace all real actions with stub error actions.
-
-    Arguments:
-        hass: The Home Assistant instance.
-
-    """
-    for action in hass.services.async_services_for_domain(DOMAIN):
-        _LOGGER.debug("Remove action %s.%s", DOMAIN, action)
-        hass.services.async_remove(DOMAIN, action)
-        hass.services.async_register(DOMAIN, action, stub_action)
+    for name, action, schema, response in (
+        (SERVICE_CLEAR_DATA, ServiceActions.async_clear_solcast_data, None, SupportsResponse.NONE),
+        (SERVICE_DIAGNOSTIC, ServiceActions.async_diagnostic, None, SupportsResponse.ONLY),
+        (SERVICE_FORCE_UPDATE_ESTIMATES, ServiceActions.async_force_update_estimates, None, SupportsResponse.NONE),
+        (SERVICE_FORCE_UPDATE_FORECASTS, ServiceActions.async_force_update_forecast, None, SupportsResponse.NONE),
+        (SERVICE_GET_DAMPENING, ServiceActions.async_get_dampening, SERVICE_DAMP_GET_SCHEMA, SupportsResponse.ONLY),
+        (SERVICE_GET_OPTIONS, ServiceActions.async_get_options, None, SupportsResponse.ONLY),
+        (SERVICE_QUERY_ESTIMATE_DATA, ServiceActions.async_get_estimate_data, SERVICE_QUERY_ESTIMATE_SCHEMA, SupportsResponse.ONLY),
+        (SERVICE_QUERY_FORECAST_DATA, ServiceActions.async_get_forecast_data, SERVICE_QUERY_SCHEMA, SupportsResponse.ONLY),
+        (SERVICE_SET_DAMPENING, ServiceActions.async_set_dampening, SERVICE_DAMP_SCHEMA, SupportsResponse.NONE),
+        (SERVICE_SET_OPTIONS, ServiceActions.async_set_options, SERVICE_SET_OPTIONS_SCHEMA, SupportsResponse.NONE),
+        (SERVICE_UPDATE, ServiceActions.async_update_forecast, None, SupportsResponse.NONE),
+    ):
+        hass.services.async_register(DOMAIN, name, partial(async_dispatch, action), schema, response)  # pyright: ignore[reportArgumentType]

@@ -265,9 +265,6 @@
     "init_usage_corrupt": {
       "message": "Os dados de uso estão corrompidos, verifique ou elimine `config/solcast_solar/solcast-usage.json`."
     },
-    "integration_not_loaded": {
-      "message": "Integração não carregada, ação não realizada."
-    },
     "integration_prior_crash": {
       "message": "A integração não conseguiu carregar anteriormente, tentando novamente após um atraso."
     },
@@ -312,10 +309,6 @@
     }
   },
   "issues": {
-    "action_deprecated": {
-      "description": "A ação `{deprecated_action}` está obsoleta e será removida numa versão futura. Use a ação `{new_action}` em vez disso.",
-      "title": "Ação obsoleta"
-    },
     "advanced_deprecated": {
       "description": "A opção de configuração avançada `{option}` foi alterada para `{new_option}`. Atualize suas opções de configuração avançadas para usar o novo nome da opção.{stops_working}",
       "title": "Opção avançada obsoleta"
@@ -611,20 +604,6 @@
       },
       "name": "Consultar dados de previsão"
     },
-    "remove_hard_limit": {
-      "description": "Remover o limite definido.",
-      "name": "Remover limite rígido da previsão do inversor"
-    },
-    "set_custom_hours": {
-      "description": "Defina o número de horas do sensor personalizado X.",
-      "fields": {
-        "hours": {
-          "description": "Número de horas para configurar (1-144).",
-          "name": "Horas"
-        }
-      },
-      "name": "Configurar sensor de horas personalizado"
-    },
     "set_dampening": {
       "description": "Definir fatores de amortecimento da previsão.",
       "fields": {
@@ -638,16 +617,6 @@
         }
       },
       "name": "Definir amortecimento das previsões"
-    },
-    "set_hard_limit": {
-      "description": "Impedir que os valores de previsão sejam superiores ao que o inversor pode produzir.",
-      "fields": {
-        "hard_limit": {
-          "description": "Definir o valor máximo em Watts que o inversor pode produzir. Use 0 para desativar o limite.",
-          "name": "Valor do limite em Watts"
-        }
-      },
-      "name": "Definir limite rígido da previsão do inversor"
     },
     "set_options": {
       "description": "Define uma ou mais opções de configuração da integração.",
