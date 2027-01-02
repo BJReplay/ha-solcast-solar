@@ -8,6 +8,8 @@ from datetime import UTC, timedelta
 import json
 import logging
 from pathlib import Path
+from stat import S_IMODE
+from threading import Event
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
@@ -32,7 +34,9 @@ from custom_components.solcast_solar.enums import LoadStatus
 from custom_components.solcast_solar.sites_cache import SitesCache
 import pytest
 
+from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError, write_utf8_file_atomic
 
 
 class _ExecutorHass:
@@ -56,7 +60,7 @@ def _make_sites_cache(tmp_path: Path, fail_copy: bool = False) -> SitesCache:
 
 
 @pytest.mark.parametrize(
-    ("payload", "failure", "expected_message", "open_calls"),
+    ("payload", "failure", "expected_message", "commit_calls"),
     [
         pytest.param(object(), None, "Unable to encode dampened cache", 0, id="encoding"),
         pytest.param(
@@ -74,9 +78,9 @@ async def test_serialise_data_failure(
     payload: object,
     failure: OSError | None,
     expected_message: str,
-    open_calls: int,
+    commit_calls: int,
 ) -> None:
-    """Failed encoding or opening a cache must preserve the previous file."""
+    """Failed encoding or replacing a cache must preserve the previous file."""
     sites_cache = _make_sites_cache(tmp_path)
     filename = tmp_path / "solcast.json"
     previous_data = b'{"previous": true}'
@@ -90,12 +94,137 @@ async def test_serialise_data_failure(
     sites_cache.api.filename_generation = str(tmp_path / "solcast-generation.json")
     sites_cache.api.serialise_lock = asyncio.Lock()
 
-    with patch("custom_components.solcast_solar.sites_cache.aiofiles.open", side_effect=failure) as cache_open:
+    with patch("homeassistant.util.file.AtomicWriter.commit", side_effect=failure) as cache_commit:
         assert await sites_cache.serialise_data({LAST_UPDATED: dt_util.utcnow(), "payload": payload}, str(filename)) is False
 
-    assert cache_open.call_count == open_calls
+    assert cache_commit.call_count == commit_calls
     assert filename.read_bytes() == previous_data
     assert expected_message in caplog.text
+
+
+@pytest.mark.parametrize("initial_mode", [pytest.param(0o600, id="private"), pytest.param(0o644, id="public")])
+async def test_write_json_atomic(hass: HomeAssistant, tmp_path: Path, initial_mode: int) -> None:
+    """Replace existing JSON with UTF-8 bytes using an executor job."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    filename = cache_dir / "solcast.json"
+    filename.write_bytes(b'{"previous": true}')
+    filename.chmod(initial_mode)
+    payload = b'{"site": "caf\xc3\xa9"}'
+
+    await sites_cache.write_json_atomic(str(filename), payload)
+
+    assert filename.read_bytes() == payload
+    assert S_IMODE(filename.stat().st_mode) == 0o600
+    assert list(cache_dir.iterdir()) == [filename]
+
+
+async def test_write_json_atomic_sync_failure(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A failed sync must propagate without replacing the existing JSON."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    filename = cache_dir / "solcast.json"
+    previous_data = b'{"previous": true}'
+    filename.write_bytes(previous_data)
+
+    with (
+        patch("homeassistant.util.file.AtomicWriter.sync", side_effect=OSError("simulated sync failure")),
+        pytest.raises(WriteError, match="simulated sync failure"),
+    ):
+        await sites_cache.write_json_atomic(str(filename), b'{"new": true}')
+
+    assert filename.read_bytes() == previous_data
+    assert list(cache_dir.iterdir()) == [filename]
+
+
+async def test_write_json_atomic_cancellation(hass: HomeAssistant, tmp_path: Path) -> None:
+    """Cancellation must not release the lock while the executor is writing."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    filename = tmp_path / "solcast.json"
+    payload = b'{"new": true}'
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    release = Event()
+
+    def delayed_write(filename: str, payload: bytes, *, private: bool = False, mode: str = "w") -> None:
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(5)
+        write_utf8_file_atomic(filename, payload, private=private, mode=mode)
+
+    with patch("custom_components.solcast_solar.sites_cache.write_utf8_file_atomic", new=delayed_write):
+        task = asyncio.create_task(sites_cache.write_json_atomic(str(filename), payload))
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            task.cancel()
+            await asyncio.sleep(0)
+            assert sites_cache.api.serialise_lock.locked()
+            assert not task.done()
+            task.cancel()
+            await asyncio.sleep(0)
+            assert sites_cache.api.serialise_lock.locked()
+            assert not task.done()
+        finally:
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+    assert filename.read_bytes() == payload
+    assert not sites_cache.api.serialise_lock.locked()
+
+
+async def test_write_json_atomic_worker_cancelled(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A cancelled worker future must propagate cancellation without retrying."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    write_job: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+    write_job.cancel()
+
+    with (
+        patch.object(hass, "async_add_executor_job", return_value=write_job),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await sites_cache.write_json_atomic(str(tmp_path / "solcast.json"), b"{}")
+
+    assert not sites_cache.api.serialise_lock.locked()
+
+
+async def test_write_json_atomic_failure_after_cancellation(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A write failure after caller cancellation must still propagate cancellation."""
+    sites_cache = _make_sites_cache(tmp_path)
+    sites_cache.api.hass = hass
+    sites_cache.api.serialise_lock = asyncio.Lock()
+    loop = asyncio.get_running_loop()
+    write_job: asyncio.Future[None] = loop.create_future()
+    error = WriteError("simulated write failure")
+
+    with (
+        patch.object(hass, "async_add_executor_job", return_value=write_job),
+        patch.object(loop, "call_exception_handler") as exception_handler,
+    ):
+        task = asyncio.create_task(sites_cache.write_json_atomic(str(tmp_path / "solcast.json"), b"{}"))
+        await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.sleep(0)
+
+        assert sites_cache.api.serialise_lock.locked()
+        assert not task.done()
+
+        write_job.set_exception(error)
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert all(call.args[0]["exception"] is error for call in exception_handler.call_args_list)
+
+    assert not sites_cache.api.serialise_lock.locked()
 
 
 def test_site_transfer_signature_none_missing_fields(tmp_path: Path) -> None:

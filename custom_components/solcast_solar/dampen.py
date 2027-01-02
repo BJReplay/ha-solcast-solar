@@ -1365,8 +1365,7 @@ class Dampening:
 
         self.granular_serialising = True
         try:
-            async with self.api.serialise_lock, aiofiles.open(filename, "w") as file:
-                await file.write(payload)
+            await self.api.sites_cache.write_json_atomic(filename, payload.encode("utf-8"))
         finally:
             self.granular_serialising = False
         self.factors_mtime = Path(filename).stat().st_mtime

@@ -432,8 +432,9 @@ class DampeningAdaptive:
                     ]
 
             payload = json.dumps(serialisable, ensure_ascii=False, indent=2, cls=NoIndentEncoder, above_level=4)
-            async with self.dampening.api.serialise_lock, aiofiles.open(self.dampening.api.filename_dampening_history, "w") as file:
-                await file.write(payload)
+            await self.dampening.api.sites_cache.write_json_atomic(
+                self.dampening.api.filename_dampening_history, payload.encode("utf-8")
+            )
 
             _LOGGER.debug("Task dampening update_history took %.3f seconds", time.time() - start_time)
 
@@ -1009,8 +1010,9 @@ class DampeningAdaptive:
         payload = json.dumps(data, ensure_ascii=False, cls=NoIndentEncoder, indent=2, above_level=2)
         self.dampening.api.suppress_advanced_watchdog_reload = True  # Suppress reload for this file write
 
-        async with self.dampening.api.serialise_lock, aiofiles.open(self.dampening.api.filename_advanced, "w") as file:
-            await file.write(payload)
+        await self.dampening.api.sites_cache.write_json_atomic(
+            self.dampening.api.filename_advanced, payload.encode("utf-8")
+        )
 
         _LOGGER.debug("Task serialise_advanced_options took %.3f seconds", time.time() - start_time)
 
