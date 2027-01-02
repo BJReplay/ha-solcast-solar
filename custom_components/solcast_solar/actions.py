@@ -20,7 +20,6 @@ from homeassistant.util import dt as dt_util
 
 from .advanced import async_is_allow_exceed_api_limit
 from .const import (
-    ACTION,
     ACTUALS_ATTEMPT,
     ACTUALS_UPDATED,
     API_ACTUALS_USED,
@@ -214,24 +213,36 @@ SERVICE_CUSTOM_HOURS_SCHEMA: Final = All(
 
 _LOGGER = get_logger(__name__)
 
-_ALL_ACTIONS: Final = [
-    SERVICE_CLEAR_DATA,
-    SERVICE_DIAGNOSTIC,
-    SERVICE_FORCE_UPDATE_ESTIMATES,
-    SERVICE_FORCE_UPDATE_FORECASTS,
-    SERVICE_GET_DAMPENING,
-    SERVICE_GET_OPTIONS,
-    SERVICE_QUERY_ESTIMATE_DATA,
-    SERVICE_QUERY_FORECAST_DATA,
-    SERVICE_SET_DAMPENING,
-    SERVICE_SET_OPTIONS,
-    SERVICE_UPDATE,
+_ALL_ACTIONS: Final[dict[str, dict[str, Any]]]  = {
+    SERVICE_CLEAR_DATA: {},
+    SERVICE_DIAGNOSTIC: {
+        SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
+    },
+    SERVICE_FORCE_UPDATE_ESTIMATES: {},
+    SERVICE_FORCE_UPDATE_FORECASTS: {},
+    SERVICE_GET_DAMPENING: {
+        SCHEMA: SERVICE_DAMP_GET_SCHEMA,
+        SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
+    },
+    SERVICE_GET_OPTIONS: {
+        SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
+    },
+    SERVICE_QUERY_ESTIMATE_DATA: {
+        SCHEMA: SERVICE_QUERY_ESTIMATE_SCHEMA,
+        SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
+    },
+    SERVICE_QUERY_FORECAST_DATA: {
+        SCHEMA: SERVICE_QUERY_SCHEMA,
+        SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
+    },
+    SERVICE_SET_DAMPENING: {SCHEMA: SERVICE_DAMP_SCHEMA},
+    SERVICE_SET_OPTIONS: {SCHEMA: SERVICE_SET_OPTIONS_SCHEMA},
+    SERVICE_UPDATE: {},
     # Deprecated...
-    SERVICE_REMOVE_HARD_LIMIT,
-    SERVICE_SET_CUSTOM_HOURS,
-    SERVICE_SET_HARD_LIMIT,
-]
-
+    SERVICE_REMOVE_HARD_LIMIT: {},
+    SERVICE_SET_CUSTOM_HOURS: {SCHEMA: SERVICE_CUSTOM_HOURS_SCHEMA},
+    SERVICE_SET_HARD_LIMIT: {SCHEMA: SERVICE_HARD_LIMIT_SCHEMA},
+}
 
 class ServiceActions:
     """Service actions for the Solcast Solar integration."""
@@ -343,49 +354,30 @@ class ServiceActions:
         await self._solcast.sites_cache.delete_solcast_file()
         await self._coordinator.update_integration_listeners()
 
-    def _get_service_actions(self) -> dict[str, dict[str, Any]]:
-        """Return the mapping of service action names to their configuration.
+    def _get_service_actions(self) -> dict[str, Any]:
+        """Return the mapping of service action names to their call handler.
 
         Returns:
             The service action definitions for registration.
+            Lookup the corresponding name in _ALL_ACTIONS to get schema/response arguments
 
         """
         return {
-            SERVICE_CLEAR_DATA: {ACTION: self.async_clear_solcast_data},
-            SERVICE_DIAGNOSTIC: {
-                ACTION: self.async_diagnostic,
-                SCHEMA: None,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_FORCE_UPDATE_ESTIMATES: {ACTION: self.async_force_update_estimates},
-            SERVICE_FORCE_UPDATE_FORECASTS: {ACTION: self.async_force_update_forecast},
-            SERVICE_GET_DAMPENING: {
-                ACTION: self.async_get_dampening,
-                SCHEMA: SERVICE_DAMP_GET_SCHEMA,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_GET_OPTIONS: {
-                ACTION: self.async_get_options,
-                SCHEMA: None,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_QUERY_ESTIMATE_DATA: {
-                ACTION: self.async_get_estimate_data,
-                SCHEMA: SERVICE_QUERY_ESTIMATE_SCHEMA,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_QUERY_FORECAST_DATA: {
-                ACTION: self.async_get_forecast_data,
-                SCHEMA: SERVICE_QUERY_SCHEMA,
-                SUPPORTS_RESPONSE_KEY: SupportsResponse.ONLY,
-            },
-            SERVICE_SET_DAMPENING: {ACTION: self.async_set_dampening, SCHEMA: SERVICE_DAMP_SCHEMA},
-            SERVICE_SET_OPTIONS: {ACTION: self.async_set_options, SCHEMA: SERVICE_SET_OPTIONS_SCHEMA},
-            SERVICE_UPDATE: {ACTION: self.async_update_forecast},
+            SERVICE_CLEAR_DATA: self.async_clear_solcast_data,
+            SERVICE_DIAGNOSTIC: self.async_diagnostic,
+            SERVICE_FORCE_UPDATE_ESTIMATES: self.async_force_update_estimates,
+            SERVICE_FORCE_UPDATE_FORECASTS: self.async_force_update_forecast,
+            SERVICE_GET_DAMPENING: self.async_get_dampening,
+            SERVICE_GET_OPTIONS: self.async_get_options,
+            SERVICE_QUERY_ESTIMATE_DATA: self.async_get_estimate_data,
+            SERVICE_QUERY_FORECAST_DATA: self.async_get_forecast_data,
+            SERVICE_SET_DAMPENING: self.async_set_dampening,
+            SERVICE_SET_OPTIONS: self.async_set_options,
+            SERVICE_UPDATE: self.async_update_forecast,
             # Deprecated...
-            SERVICE_REMOVE_HARD_LIMIT: {ACTION: self.async_remove_hard_limit},
-            SERVICE_SET_CUSTOM_HOURS: {ACTION: self.async_set_custom_hours, SCHEMA: SERVICE_CUSTOM_HOURS_SCHEMA},
-            SERVICE_SET_HARD_LIMIT: {ACTION: self.async_set_hard_limit, SCHEMA: SERVICE_HARD_LIMIT_SCHEMA},
+            SERVICE_REMOVE_HARD_LIMIT: self.async_remove_hard_limit,
+            SERVICE_SET_CUSTOM_HOURS: self.async_set_custom_hours,
+            SERVICE_SET_HARD_LIMIT: self.async_set_hard_limit,
         }
 
     def _register(self) -> None:
@@ -393,13 +385,8 @@ class ServiceActions:
         for action, call in self._get_service_actions().items():
             _LOGGER.debug("Register action %s.%s", DOMAIN, action)
             self._hass.services.async_remove(DOMAIN, action)  # Remove the stub action
-            if call.get(SUPPORTS_RESPONSE_KEY):
-                self._hass.services.async_register(DOMAIN, action, call[ACTION], call[SCHEMA], call[SUPPORTS_RESPONSE_KEY])
-                continue
-            if call.get(SCHEMA):
-                self._hass.services.async_register(DOMAIN, action, call[ACTION], call[SCHEMA])
-                continue
-            self._hass.services.async_register(DOMAIN, action, call[ACTION])
+            action_kwargs = _ALL_ACTIONS.get(action, {})
+            self._hass.services.async_register(DOMAIN, action, call, **action_kwargs)
 
     async def async_get_forecast_data(self, call: ServiceCall) -> dict[str, Any] | None:
         """Handle query forecast data action.
@@ -1116,8 +1103,8 @@ def register_stub_actions(hass: HomeAssistant) -> None:
         hass: The Home Assistant instance.
 
     """
-    for action in _ALL_ACTIONS:
-        hass.services.async_register(DOMAIN, action, stub_action)
+    for action, action_kwargs in _ALL_ACTIONS.items():
+        hass.services.async_register(DOMAIN, action, stub_action, **action_kwargs)
 
 
 def unregister_actions(hass: HomeAssistant) -> None:
@@ -1130,4 +1117,5 @@ def unregister_actions(hass: HomeAssistant) -> None:
     for action in hass.services.async_services_for_domain(DOMAIN):
         _LOGGER.debug("Remove action %s.%s", DOMAIN, action)
         hass.services.async_remove(DOMAIN, action)
-        hass.services.async_register(DOMAIN, action, stub_action)
+        action_kwargs = _ALL_ACTIONS.get(action, {})
+        hass.services.async_register(DOMAIN, action, stub_action, **action_kwargs)
